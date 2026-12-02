@@ -59,15 +59,88 @@ Two ways to install are described:
     Hardware & 2 CPU cores, 4~GB RAM, 5~GB free disk space (the first build downloads Go, Node and base
                images). \\
     Network & Internet access during the build. Port \mono{8080} free on \mono{127.0.0.1} (changeable). \\
-    \mono{make} (optional) & Shortens a few commands. Every step also shows the plain \mono{docker} command. \\
+    GNU Make (optional) & Runs the whole installation in three commands (\Cref{sec:install-make}). Without it,
+             follow the steps in \Cref{sec:install-local}. \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
 No Go, Node.js or PostgreSQL installation is needed on the machine: everything is built and run inside Docker.
 
+\subsection{Quick install with make}\label{sec:install-make}
+
+The project's \mono{Makefile} wraps every installation step in a short command. The production targets all start
+with \mono{prod-} and work on \mono{compose.prod.yml}; the other targets drive the development stack and are not
+needed to install StoreIt.
+
+\subsubsection{Installing GNU Make}
+
+\begin{itemize}
+  \item \textbf{Linux:} \mono{sudo apt install make} (Debian, Ubuntu) or \mono{sudo dnf install make} (Fedora).
+  \item \textbf{macOS:} \mono{xcode-select -{}-install}, which installs the command line tools including
+        \mono{make}.
+  \item \textbf{Windows:} \mono{winget install ezwinports.make} or \mono{choco install make}, then open a new
+        terminal. The Makefile runs its commands through Git Bash, so Git for Windows must be installed too.
+\end{itemize}
+
+Check with \mono{make -{}-version}. Running \mono{make} with no target prints the available targets.
+
+\subsubsection{Three commands}
+
+From the project folder:
+
+\begin{lstlisting}[style=shell,caption={Installing with make},label=lst:make-install]
+make prod-init       # secrets, certificates, and .env from .env.prod.example
+                     # now edit .env (see below)
+make prod-install    # build both images, then start the stack
+make prod-seed       # optional: demo data and demo accounts
+\end{lstlisting}
+
+\begin{enumerate}
+  \item \mono{make prod-init} runs \mono{deploy/scripts/init.sh} (step 2 below) and creates \mono{.env} from
+        the example. If \mono{.env} already exists, it is left as is.
+  \item Edit \mono{.env} with the values of \Cref{lst:env}; \Cref{tab:settings} explains each one.
+  \item \mono{make prod-install} builds the two images under the names set in \mono{.env} (step 3), so the
+        built images and the configuration always match. It then starts the stack (step 5) and prints the address
+        to open. If the image names in \mono{.env} are still empty, it stops with a message.
+  \item \mono{make prod-seed} loads the demo data (step 6). It needs \mono{SEED\_PASSWORD} in \mono{.env}.
+\end{enumerate}
+
+Then open the printed address, \url{http://localhost:8080} with the settings above, and sign in (step 7).
+
+\begin{note}{Values in .env.}
+The Makefile reads \mono{.env} as well as Docker Compose, so keep every value on one line and avoid the
+characters \mono{\#} and \mono{\$} in passwords.
+\end{note}
+
+\subsubsection{Make targets for the production stack}
+
+\begin{longtable}{@{}L{0.30\linewidth}L{0.66\linewidth}@{}}
+  \caption{Production targets of the Makefile}\label{tab:make-targets}\\
+  \toprule
+  Target & Effect \\
+  \midrule
+  \endfirsthead
+  \toprule
+  Target & Effect \\
+  \midrule
+  \endhead
+  \mono{make prod-init} & Generate secrets and certificates; create \mono{.env} if missing. \\
+  \mono{make prod-build} & Build the two production images named in \mono{.env}. \\
+  \mono{make prod-up} & Start the stack, or apply changes to \mono{.env} and new images. \\
+  \mono{make prod-install} & \mono{prod-build}, then \mono{prod-up}. \\
+  \mono{make prod-seed} & Load the demo data into a fresh database. \\
+  \mono{make prod-ps} & Show the state of every service. \\
+  \mono{make prod-logs} & Follow all logs; \mono{make prod-logs SERVICE=worker} follows one service. Stop with
+                          \key{Ctrl}+\key{C}. \\
+  \mono{make prod-backup} & Write a database backup to \mono{backup-<date>.dump} in the project folder. \\
+  \mono{make prod-down} & Remove the containers; the data is kept. \\
+  \bottomrule
+\end{longtable}
+
 \subsection{Local evaluation install}\label{sec:install-local}
 
+These are the steps that the make targets run, for installing without \mono{make} or to see what each one does.
 All commands run from the project folder, the one that contains \mono{compose.prod.yml}. On Windows, run them in
 Git Bash.
 
@@ -108,8 +181,8 @@ docker build --target prod -t storeit/storeit:1.2.1     backend
 docker build --target prod -t storeit/storeit-web:1.2.1 frontend
 \end{lstlisting}
 
-With \mono{make} installed, \mono{make images TAG=1.2.1} does the same. The first build takes several minutes. The
-tag (\mono{1.2.1}) is only a label; use the same value in the next step.
+The first build takes several minutes. The tag (\mono{1.2.1}) is only a label; use the same value in the next
+step. (\mono{make prod-build} reads the image names from \mono{.env} instead, so it runs after step 4.)
 
 \subsubsection{Step 4: Configure}
 
@@ -228,6 +301,9 @@ docker compose -f compose.prod.yml logs worker | grep "email not sent"
 
 \subsubsection{Everyday commands}
 
+The common ones also have make targets (\Cref{tab:make-targets}): \mono{prod-up}, \mono{prod-ps},
+\mono{prod-logs}, \mono{prod-down} and \mono{prod-backup}.
+
 \begin{longtable}{@{}L{0.52\linewidth}L{0.44\linewidth}@{}}
   \caption{Everyday commands (prefix: \mono{docker compose -f compose.prod.yml})}\label{tab:commands}\\
   \toprule
@@ -269,7 +345,8 @@ A public installation uses the same steps as \Cref{sec:install-local}, with thes
         \end{itemize}
   \item \textbf{Protect the secrets.} On Linux: \mono{chmod 700 deploy/*/secrets}. The files themselves stay
         readable, as the containers read them with their own user ids.
-  \item \textbf{Back up the database} regularly and before every upgrade (\Cref{lst:backup}).
+  \item \textbf{Back up the database} regularly and before every upgrade: \mono{make prod-backup}, or the command
+        in \Cref{lst:backup}.
 \end{enumerate}
 
 \begin{lstlisting}[style=shell,caption={Database backup},label=lst:backup]
@@ -281,11 +358,11 @@ docker compose -f compose.prod.yml exec -T postgres \
 \subsubsection{Upgrading}
 
 \begin{enumerate}
-  \item Take a backup (\Cref{lst:backup}).
+  \item Take a backup (\mono{make prod-backup} or \Cref{lst:backup}).
   \item Replace the source folder with the new version. Keep \mono{.env} and the secret and certificate folders
         that \Cref{lst:init} created under \mono{deploy/}.
-  \item Build the images with a new tag (\Cref{lst:build}) and put that tag in the two image settings of
-        \mono{.env} (\Cref{lst:env}).
+  \item Put a new tag in the two image settings of \mono{.env} (\Cref{lst:env}) and build the images
+        (\mono{make prod-build}, or \Cref{lst:build} with that tag).
   \item Start the stack again (\Cref{lst:up}). The \mono{migrate} service applies new migrations before the API
         and worker restart.
 \end{enumerate}
