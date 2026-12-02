@@ -1,7 +1,4 @@
----
-title: Adding a backend module
-description: A checklist for a new module in the modular monolith.
----
+# Adding a backend module
 
 Use the identity and inventory modules as the pattern. Read the platform reference
 (`backend/docs/platform.md`) first; it lists the rules that are easy to get wrong.

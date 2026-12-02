@@ -33,6 +33,9 @@ x-go-env: &go-env
   JWT_KEYS_FILE: /run/secrets/jwt_keys
   JWT_ACTIVE_KID: ${JWT_ACTIVE_KID:-v1}
   JWT_ISSUER: ${JWT_ISSUER:-storeit}
+  # Cookie refresh chỉ gửi qua HTTPS. Chỉ đặt COOKIE_SECURE=false khi chạy thử
+  # trên máy cục bộ bằng http://localhost, không bao giờ trên server thật
+  IDENTITY_COOKIE_SECURE: ${COOKIE_SECURE:-true}
   # Frontend: link trong thư mời / đặt lại mật khẩu trỏ về đây
   IDENTITY_APP_URL: ${APP_URL:?set APP_URL, ví dụ https://storeit.example.com}
   INVENTORY_APP_URL: ${APP_URL:?set APP_URL, ví dụ https://storeit.example.com}
@@ -125,6 +128,19 @@ services:
     # Cho job đang chạy thời gian kết thúc khi deploy/restart
     stop_grace_period: 30s
     restart: unless-stopped
+
+  # Dữ liệu mẫu (tuỳ chọn), chỉ chạy khi gọi tường minh và DB chưa có loại tài sản tự tạo:
+  #   docker compose -f compose.prod.yml --profile seed run --rm seed
+  seed:
+    <<: *go-prod
+    entrypoint: ["/app/seed"]
+    profiles: [seed]
+    environment:
+      <<: *go-env
+      SEED_PASSWORD: ${SEED_PASSWORD:-}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: "no"
 
   # Postgres trên cùng server. Dùng DB managed thì xoá service này (+ volume pgdata),
   # đổi PGHOST ở x-go-env và bỏ depends_on postgres của migrate.

@@ -1,0 +1,278 @@
+\section{User Guide}\label{sec:user-guide}
+
+\subsection{Getting started}\label{sec:user-start}
+
+\subsubsection{Signing in}
+
+Open the StoreIt address and sign in with your email and password. New users receive an \textbf{invitation email};
+its link opens a page where they choose a password (the link is valid for 72 hours). If you forget your password,
+use \menu{Forgot password?} on the sign-in page; the reset link in the email is valid for one hour.
+
+\subsubsection{Roles}
+
+What you see depends on your roles. An installation starts with the four roles in \Cref{tab:roles};
+administrators can create further roles from any combination of permissions (\Cref{sec:people}).
+
+\begin{table}[H]
+  \centering
+  \caption{Built-in roles}\label{tab:roles}
+  \begin{tabularx}{\linewidth}{@{}L{0.25\linewidth}X@{}}
+    \toprule
+    Role & Can \\
+    \midrule
+    Administrator & Everything, including accounts and roles. \\
+    Authorized Manager & View accounts and roles; manage asset types, statuses and shared export profiles;
+                         export; request assets. \\
+    Inventory Officer & Create, edit, retire and import assets; handle borrowing requests and loans; export;
+                        request assets. \\
+    Employee & View assets, export, request assets and follow their own requests and loans. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsubsection{The screen}
+
+\begin{itemize}
+  \item \textbf{Sidebar} (left), grouped by area: \menu{Inventory} (all assets and each asset type),
+        \menu{Borrowing} (your requests and loans; the team's request queue and loans), \menu{Setup} (types,
+        statuses, export profiles) and \menu{People} (accounts and roles). Items you have no permission for are
+        hidden.
+  \item \textbf{Tabs.} Pages open as tabs at the top, like a browser, so you can keep several assets open. Hold
+        \key{Ctrl} (\key{Cmd} on macOS) while clicking to open a page in a new tab.
+  \item \textbf{Undo.} Most changes show a notice with an \menu{Undo} button; \key{Ctrl}+\key{Z} undoes the latest
+        one while the notice is visible.
+  \item \textbf{Settings.} Your name, password and display preferences are under the account menu, in
+        \menu{Settings}.
+\end{itemize}
+
+\subsubsection{Keyboard shortcuts}
+
+Press \key{?} anywhere to see the shortcuts. \Cref{tab:shortcuts} lists the most useful.
+
+\begin{table}[H]
+  \centering
+  \caption{Keyboard shortcuts}\label{tab:shortcuts}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Key & Action \\
+    \midrule
+    \key{/} & Focus the search box \\
+    \key{N} & New item on the current page (asset, request, type, account) \\
+    \key{F} & Open the filter panel on the asset list \\
+    \key{J} / \key{K} & Previous / next page of a list, or previous / next asset on an asset page \\
+    \key{E} & Edit the open asset \\
+    \key{X} & Download a data export of the current asset list \\
+    \key{R} & Open the export report dialog \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Assets}\label{sec:assets}
+
+\subsubsection{Finding assets}
+
+\menu{Inventory \textrightarrow{} All assets} lists every asset; the entries under it list one asset type each.
+On the list you can:
+
+\begin{itemize}
+  \item search by tag or name;
+  \item filter by status, status kind and built-in fields (purchase date, dates created or updated, description);
+  \item on a type's list, filter and sort by the type's own fields, for example \emph{RAM at least 16 GB};
+  \item tick \menu{Include retired} to show retired assets, or \menu{Borrowable now} to show only assets that can
+        be lent right now.
+\end{itemize}
+
+Filters appear as chips above the list; remove a chip to drop that filter. The page address keeps the filters, so
+a filtered list can be bookmarked or shared.
+
+\subsubsection{Creating and editing}
+
+Click \menu{New asset} (or press \key{N}), choose the type, and fill in the name and the type's fields. The tag is
+generated from the type's prefix and the next number, such as \mono{LAP-0092}; it never changes afterwards.
+Required fields are marked, and every problem is shown next to its field.
+
+To change an asset, open it and click \menu{Edit} (\key{E}). For a quick change from a list, use \menu{Quick edit}
+(the sliders icon on a row), which opens a side panel; arrow keys move between rows. If someone else changed the
+asset in the meantime, StoreIt tells you instead of overwriting their change.
+
+\subsubsection{The asset page}
+
+An asset page shows the key facts at the top and its sections as tabs: \menu{Overview} (all fields),
+\menu{Activity} (everything that happened to the asset, newest first: creation, each field change with old and new
+values, status changes, retirement, replacement and borrowing, each with who did it), and \menu{Loans}.
+
+\subsubsection{Retire, restore and replace}
+
+\begin{itemize}
+  \item \menu{Retire} takes an asset out of use with a reason. Retired assets are hidden from lists by default and
+        cannot be edited. \menu{Restore} brings one back.
+  \item \menu{Replace\ldots} records that a new asset replaces this one (for example a broken laptop swapped for a
+        new one): pick the replacement, the date and a reason. The old asset is retired and both pages link to each
+        other. \menu{Undo replacement} reverses it.
+\end{itemize}
+
+Assets that are reserved or on loan cannot be retired, replaced or moved to another type or status until they are
+returned.
+
+\subsubsection{Bulk actions}
+
+Tick several rows in a list to retire them, change their status, export them, or build a report from them. Each
+asset is handled on its own: if some cannot be changed, the others still are, and StoreIt lists the ones that
+failed and why.
+
+\subsection{Asset types and statuses}\label{sec:types}
+
+These pages are in \menu{Setup}. Changing them needs the type or status management permission.
+
+\subsubsection{Asset types}
+
+\menu{Setup \textrightarrow{} Types} lists the types, as cards or as a table. \menu{New type} asks for a
+\textbf{code} (capital letters, digits, \mono{\_} or \mono{-}; it cannot be changed later) and a name. In the
+type's \menu{Type settings}:
+
+\begin{itemize}
+  \item \textbf{Attributes} are the type's own fields. Each has a label, a data type (text, number, date, yes/no or
+        a choice from a list), whether it is required, and for numbers an optional unit such as GB. Drag to
+        reorder. Removing an attribute hides it and keeps the values, so it can be restored.
+  \item \textbf{Tag prefix} (for example \mono{LAP}) starts the tags of new assets of this type.
+  \item \textbf{Can be borrowed} lets employees request assets of this type.
+  \item A type can be archived; existing assets keep it.
+\end{itemize}
+
+\subsubsection{Statuses}
+
+Every status belongs to a \textbf{kind}: available, in use, unavailable or retired. Each kind has one default
+status. StoreIt starts with Available, In use, Under repair and Retired; add your own (for example \emph{Lost})
+under \menu{Setup \textrightarrow{} Statuses} and drag them into the order you want. \textbf{Reserved} and
+\textbf{On loan} are set by borrowing only and cannot be chosen by hand.
+
+\subsection{Borrowing}\label{sec:borrowing}
+
+Only assets whose type \emph{can be borrowed} take part.
+
+\subsubsection{For employees}
+
+\begin{enumerate}
+  \item \textbf{Request.} \menu{Borrowing \textrightarrow{} My requests \textrightarrow{} New request} (\key{N}):
+        choose the asset type, optionally add specifications (\menu{Add spec}, for example RAM of at least 16 GB),
+        the day you need it, a return date and a note. From an asset's page, \menu{Borrow this\ldots} requests that
+        specific asset. Requests are numbered \mono{REQ-0001}, \mono{REQ-0002}, \ldots
+  \item \textbf{Wait for approval.} The request shows as \emph{Waiting}. When it is approved you receive an email
+        that the asset is \emph{Ready for pickup}; a rejection email gives the reason.
+  \item \textbf{Collect and return.} The inventory team hands the asset over and later records its return.
+        \menu{Borrowing \textrightarrow{} My loans} shows what you have and when it is due.
+\end{enumerate}
+
+You can cancel your own request while it is waiting or approved (\menu{Cancel request}).
+
+\subsubsection{For the inventory team}
+
+\begin{enumerate}
+  \item \menu{Borrowing \textrightarrow{} Requests} lists incoming requests. Open one and click
+        \menu{Approve\ldots}: matching free assets are listed first. The chosen asset becomes \textbf{Reserved}.
+        \menu{Reject\ldots} asks for a reason, which is emailed to the requester.
+  \item When the person collects the asset, click \menu{Hand over}. The reservation becomes a loan and the asset is
+        \textbf{On loan}.
+  \item When it comes back, click \menu{Record return\ldots}: the return date, the condition (\emph{Fine --- back
+        to Available}, or another status such as In repair) and a note.
+\end{enumerate}
+
+To lend without a request, open the asset and click \menu{Lend\ldots}.
+
+\menu{Borrowing \textrightarrow{} Loans} lists all loans. Filter by status (\emph{Out now}, \emph{Overdue},
+\emph{Returned}, \emph{Returned late}, \emph{All}), by asset type and by period, and search by asset or borrower.
+A loan is overdue from the day after its return date; a loan without a return date shows \emph{No due date} and is
+never overdue.
+
+\subsubsection{Emails}
+
+StoreIt emails the requester when a request is approved, rejected, or cancelled by the team, and sends reminders
+about overdue loans and a note when a loan is returned. Emails are skipped when they no longer apply, for example
+when the loan was already returned.
+
+\subsection{Excel export}\label{sec:export}
+
+The \menu{Export} button on an asset list exports exactly the assets the list shows (with its filters, without
+paging).
+
+\begin{itemize}
+  \item \textbf{Data export (.xlsx)} (\key{X}): one sheet per asset type with every field as a column. This file can
+        be edited and imported back (\Cref{sec:import}).
+  \item \textbf{Export report\ldots} (\key{R}): a formatted report. Choose the columns and their order, one sheet or
+        one sheet per type, a title row, a summary sheet, header style, frozen header, filter buttons, stripes, date
+        and yes/no formats. A preview shows the result before you download it.
+  \item \textbf{Profiles.} Save a report layout as a profile to reuse it. Your three most recently changed profiles
+        appear in the Export menu for a one-click download. Profiles can be shared with everyone;
+        \menu{Setup \textrightarrow{} Exports} lists them.
+\end{itemize}
+
+To export only some assets, select them in the list and use \menu{Export selected} or
+\menu{Report from selected\ldots}.
+
+\subsection{Excel import}\label{sec:import}
+
+Importing creates new assets and updates existing ones from an Excel workbook. It needs the asset management
+permission. Open \menu{Inventory \textrightarrow{} All assets} and click \menu{Import}.
+
+\subsubsection{Preparing the workbook}
+
+Use the same layout as the data export: either \menu{Download template} on the import page (one sheet per asset
+type, with drop-down lists) or a data export of the assets you want to change.
+
+\begin{itemize}
+  \item One sheet per asset type, named by the type's code (for example \mono{LAPTOP}).
+  \item Columns: \mono{tag} and \mono{name} (required), \mono{description}, \mono{status}, \mono{purchase\_date},
+        and \mono{attr:<key>} for each of the type's fields. A column you leave out is not changed.
+  \item Leave \mono{tag} empty to create a new asset; a tag is generated. A tag that already exists updates that
+        asset.
+  \item Up to 5~MB and 5000 rows per file.
+\end{itemize}
+
+\subsubsection{Importing}
+
+\begin{enumerate}
+  \item \textbf{Upload.} Drop the \mono{.xlsx} file on the page or click \menu{Choose file}. Nothing is saved yet.
+  \item \textbf{Review.} Every row shows what will happen: \emph{Will create}, \emph{Will update} (with the changes,
+        for example \emph{RAM 8 \textrightarrow{} 16 GB}), \emph{No change}, or \emph{Failed} with the reason and the
+        Excel row number. Filter by result; \menu{Problems (.csv)} downloads the failed rows so you can fix them.
+  \item \textbf{Import.} Click \menu{Import N rows}. Rows are saved one by one; failed rows are left out and listed in
+        the summary.
+\end{enumerate}
+
+\subsubsection{Rules}
+
+\begin{itemize}
+  \item A blank cell keeps the current value; an import never clears a field.
+  \item An import never changes an asset's tag, its type or its retired state, and cannot change the status of an
+        asset that is reserved or on loan.
+  \item These rows fail: a tag that belongs to another type, a retired asset (restore it first), and every row of a
+        tag that appears twice in the file.
+  \item A file that creates assets can be imported only once, so uploading it again cannot create duplicates. A file
+        that only updates assets can be imported again.
+  \item A workbook with unknown sheets or columns, too many rows or the wrong format is rejected as a whole.
+\end{itemize}
+
+Every imported change appears in the asset's Activity tab like a change made in the form.
+
+\subsection{People}\label{sec:people}
+
+The \menu{People} pages need the account or role permissions.
+
+\subsubsection{Accounts}
+
+\menu{People \textrightarrow{} Accounts} lists everyone with their status (\emph{Invited}, \emph{Active},
+\emph{Disabled}) and last sign-in.
+
+\begin{itemize}
+  \item \menu{Invite account} (\key{N}): enter the name, email and roles. StoreIt emails an invitation;
+        \menu{Resend invitation} sends a new one.
+  \item \menu{Send reset link} emails a password reset link to the person.
+  \item \menu{Disable} blocks the account and signs it out everywhere; \menu{Enable} restores it.
+  \item \menu{Sign out everywhere} ends all of a person's sessions without disabling the account.
+\end{itemize}
+
+\subsubsection{Roles}
+
+\menu{People \textrightarrow{} Roles} lists the roles. Create a role, give it a name and tick its permissions;
+assign it to accounts from the account page. You can only grant permissions you hold yourself. Changes reach users
+within 15 minutes, when their session is next refreshed.

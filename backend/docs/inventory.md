@@ -6,9 +6,8 @@ bulk actions), replacement, activity history, borrowing (requests, loans, return
 Excel export and export profiles, Excel import. Platform APIs: `docs/platform.md`. User-facing overview:
 `docs/guides/inventory-model.md` and `docs/guides/borrowing.md` at the repo root.
 
-Not built yet: parent/child assets, QR redirect (`GET /a/{tag}`, `TODO(M4)` in
-`handler/redirect.go`), validation of
-`location_id` and `holder_member_id` against a directory module.
+Not built yet: parent/child assets, a QR redirect (`GET /a/{tag}`), and validation of
+`location_id` and `holder_member_id` (there is no directory of locations and members).
 
 ## Layout
 
@@ -89,8 +88,8 @@ Seeded IDs are in `domain/permissions.go` (`GeneralTypeID`, `AvailableStatusID`,
 - Search: `q` matches tag or name as a literal substring, case-insensitive; filters by
   type, status, status kind, location, holder; sort by `tag` (default), `name`,
   `purchase_date`, `updated_at`, `asset_type` (type name), `status` (status position then
-  name, the order of `GET /asset-statuses`), `-` = descending. Location and holder are not
-  sortable until the directory module gives them names.
+  name, the order of `GET /asset-statuses`), `-` = descending. Location and holder are plain
+  IDs and not sortable.
 - Custom attributes in search (need `type_id`, since a key only means something inside one
   type): `attr=<key>:<op>:<value>`, repeatable (AND, max 10); `sort=attributes.<key>` or
   `-attributes.<key>`. Operators: text `eq` (case-insensitive) and `contains` (literal);

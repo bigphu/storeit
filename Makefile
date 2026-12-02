@@ -38,7 +38,8 @@ REGISTRY ?= storeit
 .PHONY: help init dev \
         up down restart build logs logs-app logs-web logs-db ps shell \
         psql psql-admin db-reset seed pgadmin \
-        generate check images
+        generate check images \
+        prod-init prod-build prod-up prod-install prod-seed prod-ps prod-logs prod-down prod-backup
 
 help:
 	@echo Prerequisite: init
@@ -47,6 +48,8 @@ help:
 	@echo DB          : psql psql-admin pgadmin seed db-reset CONFIRM=yes
 	@echo Code        : generate check
 	@echo Release     : images TAG=1.0.0 REGISTRY=registry.example.com
+	@echo Production  : prod-init, edit .env, prod-install "(= prod-build + prod-up)", prod-seed
+	@echo "              prod-ps prod-logs [SERVICE=app] prod-down prod-backup"
 	@echo Go only     : make -C backend help
 
 # --- Prerequisite ---
@@ -133,3 +136,46 @@ check:
 images:
 	docker build --target prod -t $(REGISTRY)/storeit:$(TAG) backend
 	docker build --target prod -t $(REGISTRY)/storeit-web:$(TAG) frontend
+
+# --- Production (compose.prod.yml, bản build) ---
+# Cài trên máy mới: make prod-init, sửa .env (xem .env.prod.example), make prod-install.
+# Tên image lấy từ STOREIT_IMAGE / STOREIT_WEB_IMAGE trong .env nên build và chạy luôn khớp nhau
+PROD := docker compose -f compose.prod.yml
+
+prod-init:
+	sh deploy/scripts/init.sh
+	@if [ -f .env ]; then echo ".env already exists, left as is"; \
+	else cp .env.prod.example .env && echo "created .env from .env.prod.example: edit it, then run make prod-install"; fi
+
+prod-build:
+ifeq ($(and $(strip $(STOREIT_IMAGE)),$(strip $(STOREIT_WEB_IMAGE))),)
+	$(error STOREIT_IMAGE and STOREIT_WEB_IMAGE are not set: run make prod-init and edit .env first)
+endif
+	docker build --target prod -t $(STOREIT_IMAGE) backend
+	docker build --target prod -t $(STOREIT_WEB_IMAGE) frontend
+
+# Postgres, migrate (chạy migration rồi thoát), app, worker, web
+prod-up:
+	$(PROD) up -d
+	@echo "StoreIt: $(APP_URL)"
+
+prod-install: prod-build prod-up
+
+# Dữ liệu demo (cần SEED_PASSWORD trong .env); DB đã có loại tài sản tự tạo thì không làm gì
+prod-seed:
+	$(PROD) --profile seed run --rm seed
+
+prod-ps:
+	$(PROD) ps
+
+# make prod-logs, hoặc một service: make prod-logs SERVICE=worker
+prod-logs:
+	$(PROD) logs -f $(SERVICE)
+
+# Xoá container, giữ dữ liệu (volume storeit-prod_pgdata)
+prod-down:
+	$(PROD) down
+
+prod-backup:
+	$(PROD) exec -T postgres pg_dump -U $(PG_SUPERUSER) -Fc $(APP_DB_NAME) > backup-$$(date +%F).dump
+	@echo "wrote backup-$$(date +%F).dump"

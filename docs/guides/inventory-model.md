@@ -1,7 +1,4 @@
----
-title: Inventory model
-description: Asset types with typed attributes, statuses, assets and their tags, replacement, activity history and search.
----
+# Inventory model
 
 The inventory module tracks assets. Each asset belongs to an **asset type**, which defines the extra fields
 (attributes) the asset carries, and has a **status**.
@@ -10,7 +7,7 @@ The inventory module tracks assets. Each asset belongs to an **asset type**, whi
 
 | Concept | Notes |
 |---|---|
-| Asset type | `code` (`A-Z`, digits, `_`, `-`, up to 32, immutable), unique name, **tag prefix** (`A-Z` and digits, up to 10, unique, editable). A system type `GENERAL` (prefix `GEN`) is seeded and cannot be archived. "Can be borrowed" turns on [borrowing](/guides/borrowing/) for its assets |
+| Asset type | `code` (`A-Z`, digits, `_`, `-`, up to 32, immutable), unique name, **tag prefix** (`A-Z` and digits, up to 10, unique, editable). A system type `GENERAL` (prefix `GEN`) is seeded and cannot be archived. "Can be borrowed" turns on [borrowing](borrowing.md) for its assets |
 | Attribute | Belongs to a type. `key` is immutable and never reused within the type. Data types: text, number, date, boolean, select. Number attributes may have a unit; select attributes have options |
 | Status | Has a **kind**: available, in use, unavailable or retired. One default per kind. Seeded: Available, In use, Under repair, Retired |
 | Asset | `tag` (generated from the type's prefix, unique across all assets including retired, immutable), name, description, purchase date, type, status, `location_id`, `holder_member_id`, custom attribute values, `version` |
@@ -95,5 +92,5 @@ Assets with no value never match an attribute filter and sort last.
 
 ## Not built yet
 
-Parent and child assets, QR codes that open an asset (`/a/{tag}`), Excel import, and checking `location_id` and
-`holder_member_id` against a directory module.
+Parent and child assets, QR codes that open an asset (`/a/{tag}`), and checking `location_id` and `holder_member_id`
+against a directory of locations and members.

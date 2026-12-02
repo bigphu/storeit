@@ -1,0 +1,45 @@
+\section{Introduction}\label{sec:intro}
+
+\subsection{About StoreIt}
+
+StoreIt is a web application that tracks a company's equipment: what the company owns, who has it, and when it
+comes back. It is live at \url{https://storeit.bigphu.io.vn}.
+
+\begin{itemize}
+  \item \textbf{Inventory.} Asset types with their own typed fields, statuses, and assets with tags generated
+        per type (\mono{LAP-0091}). Search and filter by any field, bulk actions, retire and restore, replacement
+        records, and a full activity history for every asset.
+  \item \textbf{Borrowing.} Employees request an asset type with the specifications they need; the inventory
+        team reserves a matching asset, hands it over and records the return. Status and overdue emails are
+        sent automatically.
+  \item \textbf{Excel import and export.} Create and update assets from a workbook, download plain data exports
+        and formatted reports, and save report layouts.
+  \item \textbf{People.} Invitations, roles and permissions, and sign-in with rotating refresh tokens.
+\end{itemize}
+
+\subsection{About this document}
+
+\Cref{sec:installation} installs the production build of StoreIt \version{} on a new machine.
+\Cref{sec:user-guide} explains how to use the application, for every role.
+
+\subsection{Architecture at a glance}
+
+StoreIt is a monorepo. A Go backend, built as a modular monolith (identity and inventory modules), serves a JSON
+API; a Vue 3 single-page application with PrimeVue is the user interface; PostgreSQL stores all data; a worker
+process sends emails and runs scheduled jobs. Everything runs in Docker containers.
+
+\begin{table}[H]
+  \centering
+  \caption{Source folders}\label{tab:folders}
+  \begin{tabularx}{\linewidth}{@{}lX@{}}
+    \toprule
+    Folder & Contents \\
+    \midrule
+    \mono{backend/}  & Go API server, worker, database migrations and demo-data seeder \\
+    \mono{frontend/} & Vue single-page application \\
+    \mono{deploy/}   & Database initialisation, reverse-proxy example, secret and certificate generator \\
+    \mono{docs/}     & Feature guides (\mono{docs/guides/}) and this document (\mono{docs/manual/}) \\
+    \mono{compose.prod.yml} & The production stack used in this guide \\
+    \bottomrule
+  \end{tabularx}
+\end{table}

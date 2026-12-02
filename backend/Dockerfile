@@ -21,7 +21,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 EXPOSE 8080
 CMD ["air", "-c", "air.toml"]
 
-# --- Build: cả 3 binary (server, worker, migrate) vào /out ---
+# --- Build: cả 4 binary (server, worker, migrate, seed) vào /out ---
 FROM base AS build
 ARG TARGETOS
 ARG TARGETARCH
@@ -29,7 +29,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     --mount=type=bind,target=. \
     CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
-    go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/server ./cmd/worker ./cmd/migrate
+    go build -trimpath -ldflags="-s -w" -o /out/ ./cmd/server ./cmd/worker ./cmd/migrate ./cmd/seed
 
 # --- Production: 1 image, chọn binary bằng entrypoint (/app/worker, /app/migrate) ---
 FROM gcr.io/distroless/static-debian12:nonroot AS prod

@@ -23,7 +23,6 @@ Thumbs.db
 desktop.ini
 .idea/
 *.swp
-.devdocs/
 
 # Tài liệu môn học / kế hoạch sprint: giữ trên máy, không đưa vào repo
 docs/StoreIT-*.md

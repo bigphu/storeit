@@ -1,6 +1,4 @@
----
-title: Getting started
----
+# Getting started
 
 Asset management app. Monorepo: the root owns the Docker stack, each app has its own
 folder and Dockerfile.
@@ -42,7 +40,7 @@ types), `make check` (everything CI runs). Go-only targets: `make -C backend hel
 `make seed` fills an empty dev database with demo data. It creates:
 
 - 10 asset types with typed attributes;
-- two extra statuses;
+- one extra status;
 - about 300 assets;
 - three export profiles;
 - one sign-in account per role, plus extra Employees.
@@ -74,4 +72,4 @@ make images TAG=v1.1.1                                # storeit/storeit:v1.1.1 a
 docker compose -f compose.prod.yml up -d              # migrate runs before app and worker
 ```
 
-Every later release follows [Shipping features and migrations](/guides/deploying/).
+Every later release follows [Shipping features and migrations](deploying.md).

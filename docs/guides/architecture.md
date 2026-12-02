@@ -1,7 +1,4 @@
----
-title: Architecture
-description: Services, backend layers and the request pipeline.
----
+# Architecture
 
 ## The stack
 

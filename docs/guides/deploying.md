@@ -1,7 +1,4 @@
----
-title: Shipping features and migrations
-description: From a feature branch to a running release, with database migrations done safely.
----
+# Shipping features and migrations
 
 This is the path every change takes: build it on a branch, land it on `main`, tag a release, and roll it out
 on the server. The database is in production since v1.0.0, so migrations get extra care.

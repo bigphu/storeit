@@ -2,7 +2,7 @@ package contract
 
 import "github.com/google/uuid"
 
-// Event công khai của inventory. Module khác (activity) nghe theo các tên này
+// Event công khai của inventory. Module khác nghe theo các tên này
 // và đọc payload bằng events.Decode[T]. Payload chỉ mang những gì API cũng trả.
 const (
 	EventAssetCreated  = "inventory.asset_created"

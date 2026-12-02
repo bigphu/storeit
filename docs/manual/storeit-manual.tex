@@ -1,0 +1,96 @@
+% StoreIt: Installation and User Guide, on the HCMUT report template
+% (https://github.com/hoang-himself/hcmut-report, LPPL 1.3c, see LICENSE-hcmut-report.txt).
+%
+% Build: latexmk -pdf -shell-escape storeit-manual.tex
+% (-shell-escape is needed by the template's minted package; Overleaf enables it by default.)
+\documentclass[twoside,final]{hcmut-report}
+\usepackage{codespace}
+
+% Encodings
+\usepackage{gensymb,textcomp}
+
+% Better tables
+\usepackage{array,longtable,multicol,multirow,tabularx}
+
+% Better enum
+\usepackage{enumitem}
+
+% Graphics
+\usepackage{caption,float}
+\usepackage[export]{adjustbox}
+
+% References: use \Cref{} instead of \ref{}
+\usepackage[nameinlink]{cleveref}
+
+% ---------------------------------------------------------------------------
+% Cover page. Fill in the advisor and the team before submitting.
+\coursename{Software Project Management}
+\reporttype{Installation and User Guide}
+\title{StoreIt: Asset Management System}
+\advisor{& [Advisor name] &}
+\stuname{%
+  & [Student 1] & [ID 1] \\
+  & [Student 2] & [ID 2] \\
+  & [Student 3] & [ID 3] \\
+}
+
+% Version shown in the text and the commands
+\newcommand{\version}{1.2.1}
+% ---------------------------------------------------------------------------
+
+% Number listings within sections, like tables and figures
+\AtBeginDocument{\counterwithin{lstlisting}{section}}
+
+% Inline helpers
+\newcommand{\mono}[1]{\texttt{#1}}
+\newcommand{\menu}[1]{\textsf{\textbf{#1}}}
+\newcommand{\key}[1]{\fbox{\footnotesize\texttt{#1}}}
+
+% Table column with ragged-right text (no stretched gaps in narrow cells)
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\emergencystretch}{3em}
+
+% Shell commands and configuration: the template's listing frame, without line numbers
+\lstdefinestyle{shell}{language=bash,numbers=none,columns=fullflexible,keepspaces=true,
+  basicstyle=\color{codeidentifier}\ttfamily\small}
+\lstdefinestyle{config}{style=shell,language={}}
+
+% Notes and warnings in the template's mdframed style
+\newenvironment{note}[1]{%
+  \begin{mdframed}[backgroundcolor=blue!6,topline=false,bottomline=false,leftline=true,
+    linewidth=2pt,linecolor=blue!50]\textbf{#1}\quad}{\end{mdframed}}
+\newenvironment{warning}[1]{%
+  \begin{mdframed}[backgroundcolor=orange!10,topline=false,bottomline=false,leftline=true,
+    linewidth=2pt,linecolor=orange!80]\textbf{#1}\quad}{\end{mdframed}}
+
+\begin{document}
+\coverpage%
+
+\section*{Member list \& Workload}
+\newcounter{memberrowno}
+\setcounter{memberrowno}{0}
+\begin{center}
+  \begin{tabular}{>{\stepcounter{memberrowno}\thememberrowno}llcc}
+    \toprule
+    \multicolumn{1}{c}{\textbf{No.}} & \textbf{Full name} & \textbf{Student ID} & \textbf{Contribution} \\
+    \midrule
+                                     & [Student 1]        & [ID 1]              & [\%]                  \\
+                                     & [Student 2]        & [ID 2]              & [\%]                  \\
+                                     & [Student 3]        & [ID 3]              & [\%]                  \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+\clearpage
+
+\tableofcontents
+\listoftables
+\lstlistoflistings{}
+
+\clearpage
+\input{chapters/introduction.tex}
+\clearpage
+\input{chapters/installation.tex}
+\clearpage
+\input{chapters/user-guide.tex}
+
+\end{document}

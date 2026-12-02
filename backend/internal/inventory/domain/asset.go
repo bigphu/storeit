@@ -16,8 +16,8 @@ type Asset struct {
 	Description    string
 	TypeID         uuid.UUID
 	StatusID       uuid.UUID
-	LocationID     *uuid.UUID // directory làm sau
-	HolderMemberID *uuid.UUID // người đang giữ, directory làm sau
+	LocationID     *uuid.UUID // chưa có danh bạ vị trí, chỉ lưu id
+	HolderMemberID *uuid.UUID // người đang giữ, chỉ lưu id
 	PurchaseDate   *time.Time // chỉ ngày
 	RetiredAt      *time.Time
 	RetiredReason  string

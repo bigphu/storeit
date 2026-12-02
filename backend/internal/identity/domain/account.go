@@ -13,7 +13,7 @@ type Account struct {
 	Email        string // luôn chữ thường (NormalizeEmail)
 	Name         string
 	PasswordHash string     // rỗng: được mời, chưa đặt mật khẩu
-	MemberID     *uuid.UUID // liên kết tới directory, có thể chưa có
+	MemberID     *uuid.UUID // liên kết tới danh bạ nhân sự (chưa có module này)
 	Active       bool
 	Version      int32 // optimistic locking cho cập nhật hồ sơ
 	LastSignInAt *time.Time
