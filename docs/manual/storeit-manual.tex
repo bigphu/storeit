@@ -38,6 +38,9 @@
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{6pt}
 \renewcommand{\arraystretch}{1.25}
+% Table column with ragged-right text (no stretched gaps in narrow cells)
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\emergencystretch}{3em}
 
 \pagestyle{fancy}
 \fancyhf{}
@@ -105,7 +108,7 @@ the application.
 
 % ===========================================================================
 \part*{Part I \quad Installation Guide}
-\addcontentsline{toc}{part}{Part I \quad Installation Guide}
+\addcontentsline{toc}{part}{\texorpdfstring{Part I \quad Installation Guide}{Part I: Installation Guide}}
 
 \section{Overview}\label{sec:install-overview}
 
@@ -186,10 +189,15 @@ ls            # compose.prod.yml, .env.prod.example, backend/, frontend/, deploy
 sh deploy/scripts/init.sh
 \end{shell}
 
-This creates, only if they do not exist yet: random database passwords in \code{deploy/postgres/secrets/}, the
-token signing key in \code{deploy/app/secrets/jwt\_keys.txt}, an empty mail key file
-\code{deploy/app/secrets/smtp\_password.txt}, and a private certificate authority with a server certificate in
-\code{deploy/postgres/certs/} so that the database connection is encrypted. Running it again changes nothing.
+This creates the following, only where they do not exist yet. Running it again changes nothing.
+
+\begin{itemize}
+  \item \code{deploy/postgres/secrets/}: random database passwords.
+  \item \code{deploy/app/secrets/jwt\_keys.txt}: the key that signs sign-in tokens.
+  \item \code{deploy/app/secrets/smtp\_password.txt}: an empty file for the mail API key (not needed locally).
+  \item \code{deploy/postgres/certs/}: a private certificate authority and a server certificate, so the
+        connection to the database is encrypted.
+\end{itemize}
 
 \warnbox{Keep these files.}{The database is initialised with these passwords. If you delete them after the first
 start, the services can no longer connect; see section~\ref{sec:troubleshooting}.}
@@ -231,7 +239,7 @@ MAIL_TRANSPORT=log
 SEED_PASSWORD=choose-another-password-for-demo-accounts
 \end{shell}
 
-\begin{longtable}{@{}p{0.28\linewidth}p{0.68\linewidth}@{}}
+\begin{longtable}{@{}L{0.28\linewidth}L{0.68\linewidth}@{}}
   \toprule
   Setting & Meaning \\
   \midrule
@@ -279,7 +287,7 @@ To explore StoreIt with realistic data, run the seeder once, on a fresh database
 docker compose -f compose.prod.yml --profile seed run --rm seed
 \end{shell}
 
-It creates 10 asset types with their attributes, two extra statuses, about 300 assets, three export profiles and
+It creates 10 asset types with their attributes, an extra status, about 300 assets, three export profiles and
 one account per role. Every demo account signs in with \code{SEED\_PASSWORD}:
 
 \begin{center}
@@ -290,7 +298,9 @@ one account per role. Every demo account signs in with \code{SEED\_PASSWORD}:
   \code{manager@storeit.test} & Authorized Manager \\
   \code{officer@storeit.test} & Inventory Officer \\
   \code{employee@storeit.test} & Employee \\
-  \code{nguyen.an@storeit.test}, \code{do.linh@storeit.test}, \code{vo.minh@storeit.test} & Employee \\
+  \code{nguyen.an@storeit.test} & Employee \\
+  \code{do.linh@storeit.test} & Employee \\
+  \code{vo.minh@storeit.test} & Employee \\
   \bottomrule
 \end{tabular}
 \end{center}
@@ -315,7 +325,7 @@ Each line shows the recipient, the subject and the full text, including the link
 
 \subsection{Everyday commands}
 
-\begin{longtable}{@{}p{0.52\linewidth}p{0.44\linewidth}@{}}
+\begin{longtable}{@{}L{0.52\linewidth}L{0.44\linewidth}@{}}
   \toprule
   Command (prefix: \code{docker compose -f compose.prod.yml}) & Effect \\
   \midrule
@@ -341,9 +351,10 @@ A public installation uses the same steps as section~\ref{sec:install-local}, wi
   \item \textbf{Settings in \code{.env}:}
         \begin{itemize}
           \item \code{APP\_URL=https://your-domain} and \code{COOKIE\_SECURE=true}.
-          \item Real email through Resend: verify the sender's domain at Resend, set \code{MAIL\_FROM} to an
-                address on that domain, put the API key (one line) in \code{deploy/app/secrets/smtp\_password.txt},
-                and set \code{MAIL\_TRANSPORT=smtp} (port 465), or \code{resend} if the provider blocks SMTP ports.
+          \item Real email through Resend: verify the sender's domain at Resend and set \code{MAIL\_FROM} to an
+                address on that domain. Put the API key (one line) in \code{smtp\_password.txt} in the
+                \code{deploy/app/secrets} folder. Set \code{MAIL\_TRANSPORT=smtp} (port 465), or \code{resend} if
+                the provider blocks SMTP ports.
           \item Remove \code{ADMIN\_EMAIL} and \code{ADMIN\_PASSWORD} after the first successful sign-in, then run
                 \code{up -d} again.
           \item Do not run the demo seeder on a real installation.
@@ -353,7 +364,8 @@ A public installation uses the same steps as section~\ref{sec:install-local}, wi
   \item \textbf{Back up the database} regularly and before every upgrade:
 \begin{shell}
 docker compose -f compose.prod.yml exec -T postgres \
-  pg_dump -U "$(cat deploy/postgres/secrets/pg_user.txt)" -Fc storeit > backup-$(date +%F).dump
+  pg_dump -U "$(cat deploy/postgres/secrets/pg_user.txt)" -Fc storeit \
+  > backup-$(date +%F).dump
 \end{shell}
 \end{enumerate}
 
@@ -367,7 +379,7 @@ and worker restart.
 
 \section{Troubleshooting}\label{sec:troubleshooting}
 
-\begin{longtable}{@{}p{0.34\linewidth}p{0.62\linewidth}@{}}
+\begin{longtable}{@{}L{0.34\linewidth}L{0.62\linewidth}@{}}
   \toprule
   Symptom & Cause and fix \\
   \midrule
@@ -398,7 +410,7 @@ and worker restart.
 % ===========================================================================
 \newpage
 \part*{Part II \quad User Guide}
-\addcontentsline{toc}{part}{Part II \quad User Guide}
+\addcontentsline{toc}{part}{\texorpdfstring{Part II \quad User Guide}{Part II: User Guide}}
 
 \section{Getting started}\label{sec:user-start}
 

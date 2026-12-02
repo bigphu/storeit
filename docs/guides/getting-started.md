@@ -40,7 +40,7 @@ types), `make check` (everything CI runs). Go-only targets: `make -C backend hel
 `make seed` fills an empty dev database with demo data. It creates:
 
 - 10 asset types with typed attributes;
-- two extra statuses;
+- one extra status;
 - about 300 assets;
 - three export profiles;
 - one sign-in account per role, plus extra Employees.
