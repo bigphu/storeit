@@ -284,8 +284,8 @@ docker compose -f compose.prod.yml exec -T postgres \
   \item Take a backup (\Cref{lst:backup}).
   \item Replace the source folder with the new version. Keep \mono{.env} and the secret and certificate folders
         that \Cref{lst:init} created under \mono{deploy/}.
-  \item Build the images with the new tag and update \mono{STOREIT\_IMAGE} and \mono{STOREIT\_WEB\_IMAGE} in
-        \mono{.env}.
+  \item Build the images with a new tag (\Cref{lst:build}) and put that tag in the two image settings of
+        \mono{.env} (\Cref{lst:env}).
   \item Start the stack again (\Cref{lst:up}). The \mono{migrate} service applies new migrations before the API
         and worker restart.
 \end{enumerate}
