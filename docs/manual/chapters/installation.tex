@@ -1,0 +1,326 @@
+\section{Installation Guide}\label{sec:installation}
+
+\subsection{Overview}\label{sec:install-overview}
+
+StoreIt is installed from its \textbf{production build}. Docker builds two images from the source code:
+
+\begin{description}[leftmargin=1.5em,style=nextline]
+  \item[\mono{storeit/storeit}] The Go backend: the API server, the background worker, the database migration tool
+        and the demo-data seeder. The binaries are compiled with debug symbols stripped
+        (\mono{-trimpath -ldflags="-s -w"}) and run as a non-root user in a minimal \emph{distroless} image with a
+        read-only file system.
+  \item[\mono{storeit/storeit-web}] The web front end. Vite builds the Vue application into minified JavaScript and
+        CSS with content-hashed file names; an unprivileged nginx serves those files with gzip compression and
+        long-term caching, and forwards \mono{/api} to the backend, so the browser talks to a single address.
+\end{description}
+
+\Cref{tab:services} lists the services of the production stack, defined in \mono{compose.prod.yml}.
+
+\begin{table}[H]
+  \centering
+  \caption{Services of the production stack}\label{tab:services}
+  \begin{tabularx}{\linewidth}{@{}lX@{}}
+    \toprule
+    Service & Role \\
+    \midrule
+    \mono{postgres} & PostgreSQL 18 with TLS. Not reachable from outside Docker. \\
+    \mono{migrate}  & Applies database migrations, then exits. \mono{app} and \mono{worker} start only after it
+                      succeeds. \\
+    \mono{app}      & The HTTP API. Not published; only \mono{web} calls it. \\
+    \mono{worker}   & Sends emails and runs scheduled jobs (overdue reminders, session clean-up). \\
+    \mono{web}      & nginx with the built front end, published on \mono{127.0.0.1:8080} by default. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Two ways to install are described:
+\begin{enumerate}
+  \item \textbf{Local evaluation} (\Cref{sec:install-local}): the production build on one computer, opened at
+        \mono{http://localhost:8080}, with emails written to the log instead of being sent. This is the
+        recommended way to try StoreIt.
+  \item \textbf{Public server} (\Cref{sec:install-server}): the same build behind HTTPS on a domain, with real
+        email.
+\end{enumerate}
+
+\subsection{Requirements}\label{sec:requirements}
+
+\begin{table}[H]
+  \centering
+  \caption{Requirements}\label{tab:requirements}
+  \begin{tabularx}{\linewidth}{@{}L{0.24\linewidth}X@{}}
+    \toprule
+    Requirement & Details \\
+    \midrule
+    Operating system & Linux, macOS, or Windows 10/11 with WSL~2. \\
+    Docker & Docker Engine 25 or newer with the Compose v2 plugin (\mono{docker compose}), or Docker Desktop 4.27
+             or newer. Check with \mono{docker version} and \mono{docker compose version}. \\
+    Shell and OpenSSL & A POSIX shell and \mono{openssl}, used once to generate passwords and certificates. Built
+             into Linux and macOS; on Windows use \textbf{Git Bash} (installed with Git for Windows). \\
+    Hardware & 2 CPU cores, 4~GB RAM, 5~GB free disk space (the first build downloads Go, Node and base
+               images). \\
+    Network & Internet access during the build. Port \mono{8080} free on \mono{127.0.0.1} (changeable). \\
+    \mono{make} (optional) & Shortens a few commands. Every step also shows the plain \mono{docker} command. \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+No Go, Node.js or PostgreSQL installation is needed on the machine: everything is built and run inside Docker.
+
+\subsection{Local evaluation install}\label{sec:install-local}
+
+All commands run from the project folder, the one that contains \mono{compose.prod.yml}. On Windows, run them in
+Git Bash.
+
+\subsubsection{Step 1: Unpack the project}
+
+Extract the submitted archive and open a terminal in it:
+
+\begin{lstlisting}[style=shell]
+cd storeit
+ls     # compose.prod.yml, backend/, frontend/, deploy/, ...
+\end{lstlisting}
+
+\subsubsection{Step 2: Generate secrets and certificates}
+
+\begin{lstlisting}[style=shell,caption={Generating secrets and certificates},label=lst:init]
+sh deploy/scripts/init.sh
+\end{lstlisting}
+
+This creates the following, only where they do not exist yet. Running it again changes nothing.
+
+\begin{itemize}
+  \item \mono{deploy/postgres/secrets/}: random database passwords.
+  \item \mono{deploy/app/secrets/jwt\_keys.txt}: the key that signs sign-in tokens.
+  \item \mono{deploy/app/secrets/smtp\_password.txt}: an empty file for the mail API key (not needed locally).
+  \item \mono{deploy/postgres/certs/}: a private certificate authority and a server certificate, so the
+        connection to the database is encrypted.
+\end{itemize}
+
+\begin{warning}{Keep these files.}
+The database is initialised with these passwords. If you delete them after the first start, the services can no
+longer connect; see \Cref{sec:troubleshooting}.
+\end{warning}
+
+\subsubsection{Step 3: Build the images}
+
+\begin{lstlisting}[style=shell,caption={Building the production images},label=lst:build]
+docker build --target prod -t storeit/storeit:1.2.1     backend
+docker build --target prod -t storeit/storeit-web:1.2.1 frontend
+\end{lstlisting}
+
+With \mono{make} installed, \mono{make images TAG=1.2.1} does the same. The first build takes several minutes. The
+tag (\mono{1.2.1}) is only a label; use the same value in the next step.
+
+\subsubsection{Step 4: Configure}
+
+Create the configuration file from the example, then open \mono{.env} in a text editor and set the values in
+\Cref{lst:env}:
+
+\begin{lstlisting}[style=shell]
+cp .env.prod.example .env
+\end{lstlisting}
+
+\begin{lstlisting}[style=config,caption={Settings in \mono{.env} for local evaluation},label=lst:env]
+STOREIT_IMAGE=storeit/storeit:1.2.1
+STOREIT_WEB_IMAGE=storeit/storeit-web:1.2.1
+WEB_PORT=8080
+
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=choose-a-password-of-12-or-more-characters
+
+APP_URL=http://localhost:8080
+COOKIE_SECURE=false
+
+MAIL_FROM=StoreIt <no-reply@example.com>
+MAIL_TRANSPORT=log
+
+SEED_PASSWORD=choose-another-password-for-demo-accounts
+\end{lstlisting}
+
+\begin{longtable}{@{}L{0.30\linewidth}L{0.66\linewidth}@{}}
+  \caption{Configuration settings}\label{tab:settings}\\
+  \toprule
+  Setting & Meaning \\
+  \midrule
+  \endfirsthead
+  \toprule
+  Setting & Meaning \\
+  \midrule
+  \endhead
+  \mono{STOREIT\_IMAGE}, \mono{STOREIT\_WEB\_IMAGE} & The images built in step 3. \\
+  \mono{WEB\_PORT} & Port of the web front end on \mono{127.0.0.1}. Change it if 8080 is taken, and change
+                     \mono{APP\_URL} to match. \\
+  \mono{ADMIN\_EMAIL}, \mono{ADMIN\_PASSWORD} & The first Administrator account, created on the first start when
+                     the database has no accounts. The password must be 12 to 72 bytes. \\
+  \mono{APP\_URL} & The address users open. Links in emails (invitations, password resets) point here. \\
+  \mono{COOKIE\_SECURE} & \mono{false} lets the browser keep the sign-in cookie over plain
+                     \mono{http://localhost}. Always \mono{true} on a public server with HTTPS. \\
+  \mono{MAIL\_FROM} & Sender address. Any valid address is fine for local evaluation. \\
+  \mono{MAIL\_TRANSPORT} & \mono{log}: emails are not sent but written to the worker log, including the links they
+                     contain (\Cref{sec:emails-local}). \\
+  \mono{SEED\_PASSWORD} & Optional. Password of the demo accounts created in step 6 (12 to 72 bytes). \\
+  \bottomrule
+\end{longtable}
+
+The remaining settings in \mono{.env} (database and user names, token issuer, network range) can keep their
+defaults.
+
+\subsubsection{Step 5: Start}
+
+\begin{lstlisting}[style=shell,caption={Starting the stack},label=lst:up]
+docker compose -f compose.prod.yml up -d
+\end{lstlisting}
+
+Docker starts PostgreSQL, waits until it is healthy, runs the migrations, then starts the API, the worker and the
+web front end. Check that everything is running:
+
+\begin{lstlisting}[style=shell]
+docker compose -f compose.prod.yml ps
+docker compose -f compose.prod.yml logs migrate
+\end{lstlisting}
+
+\mono{ps} lists \mono{app}, \mono{web}, \mono{worker} and \mono{postgres} as \emph{running} (\mono{migrate} has
+exited), and the migrate log ends with \mono{migrations up to date}.
+
+\subsubsection{Step 6 (optional): Load demo data}
+
+To explore StoreIt with realistic data, run the seeder once, on a fresh database:
+
+\begin{lstlisting}[style=shell,caption={Loading demo data},label=lst:seed]
+docker compose -f compose.prod.yml --profile seed run --rm seed
+\end{lstlisting}
+
+It creates 10 asset types with their attributes, an extra status, about 300 assets, three export profiles and
+the accounts in \Cref{tab:demo-accounts}. Every demo account signs in with \mono{SEED\_PASSWORD}. The seeder does
+nothing if the database already has asset types of its own, so running it twice is safe.
+
+\begin{table}[H]
+  \centering
+  \caption{Demo accounts}\label{tab:demo-accounts}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Email & Role \\
+    \midrule
+    \mono{manager@storeit.test} & Authorized Manager \\
+    \mono{officer@storeit.test} & Inventory Officer \\
+    \mono{employee@storeit.test} & Employee \\
+    \mono{nguyen.an@storeit.test} & Employee \\
+    \mono{do.linh@storeit.test} & Employee \\
+    \mono{vo.minh@storeit.test} & Employee \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsubsection{Step 7: Open StoreIt}
+
+Open \url{http://localhost:8080} in a browser and sign in with \mono{ADMIN\_EMAIL} and \mono{ADMIN\_PASSWORD}, or
+with a demo account. \Cref{sec:user-guide} describes the application.
+
+\subsubsection{Emails during local evaluation}\label{sec:emails-local}
+
+With \mono{MAIL\_TRANSPORT=log}, every email (invitation, password reset, borrowing notices) is written to the
+worker log instead of being sent. Each line shows the recipient, the subject and the full text, including the link
+to open:
+
+\begin{lstlisting}[style=shell,caption={Reading emails from the worker log},label=lst:mail-log]
+docker compose -f compose.prod.yml logs worker | grep "email not sent"
+\end{lstlisting}
+
+\subsubsection{Everyday commands}
+
+\begin{longtable}{@{}L{0.52\linewidth}L{0.44\linewidth}@{}}
+  \caption{Everyday commands (prefix: \mono{docker compose -f compose.prod.yml})}\label{tab:commands}\\
+  \toprule
+  Command & Effect \\
+  \midrule
+  \endfirsthead
+  \toprule
+  Command & Effect \\
+  \midrule
+  \endhead
+  \mono{stop} / \mono{start} & Stop or start the services; data is kept. \\
+  \mono{up -d} & Apply changes made to \mono{.env} or new images. \\
+  \mono{logs -f app} (or \mono{worker}, \mono{web}, \mono{postgres}) & Follow a service's log. \\
+  \mono{exec postgres psql -U postgres -d storeit} & Open a database shell. \\
+  \mono{down} & Remove the containers; data is kept in the \mono{storeit-prod\_pgdata} volume. \\
+  \mono{down -v} & Remove the containers \emph{and all data}. \\
+  \bottomrule
+\end{longtable}
+
+\subsection{Public server install}\label{sec:install-server}
+
+A public installation uses the same steps as \Cref{sec:install-local}, with these differences.
+
+\begin{enumerate}
+  \item \textbf{HTTPS in front.} The \mono{web} service listens on \mono{127.0.0.1} only. Put a reverse proxy on the
+        host that terminates HTTPS and forwards every request to \mono{http://127.0.0.1:8080}, passing the client
+        address in \mono{X-Forwarded-For}. \mono{deploy/nginx/storeit.bigphu.io.vn.conf} is a working nginx site
+        with Let's Encrypt (certbot); its comments list the installation commands. Caddy works as well.
+  \item \textbf{Settings in \mono{.env}:}
+        \begin{itemize}
+          \item \mono{APP\_URL=https://your-domain} and \mono{COOKIE\_SECURE=true}.
+          \item Real email through Resend: verify the sender's domain at Resend and set \mono{MAIL\_FROM} to an
+                address on that domain. Put the API key (one line) in \mono{smtp\_password.txt} in the
+                \mono{deploy/app/secrets} folder. Set \mono{MAIL\_TRANSPORT=smtp} (port 465), or \mono{resend} if
+                the provider blocks SMTP ports.
+          \item Remove \mono{ADMIN\_EMAIL} and \mono{ADMIN\_PASSWORD} after the first successful sign-in, then run
+                \mono{up -d} again.
+          \item Do not run the demo seeder on a real installation.
+        \end{itemize}
+  \item \textbf{Protect the secrets.} On Linux: \mono{chmod 700 deploy/*/secrets}. The files themselves stay
+        readable, as the containers read them with their own user ids.
+  \item \textbf{Back up the database} regularly and before every upgrade (\Cref{lst:backup}).
+\end{enumerate}
+
+\begin{lstlisting}[style=shell,caption={Database backup},label=lst:backup]
+docker compose -f compose.prod.yml exec -T postgres \
+  pg_dump -U "$(cat deploy/postgres/secrets/pg_user.txt)" -Fc storeit \
+  > backup-$(date +%F).dump
+\end{lstlisting}
+
+\subsubsection{Upgrading}
+
+\begin{enumerate}
+  \item Take a backup (\Cref{lst:backup}).
+  \item Replace the source folder with the new version. Keep \mono{.env} and the secret and certificate folders
+        that \Cref{lst:init} created under \mono{deploy/}.
+  \item Build the images with the new tag and update \mono{STOREIT\_IMAGE} and \mono{STOREIT\_WEB\_IMAGE} in
+        \mono{.env}.
+  \item Start the stack again (\Cref{lst:up}). The \mono{migrate} service applies new migrations before the API
+        and worker restart.
+\end{enumerate}
+
+\subsection{Troubleshooting}\label{sec:troubleshooting}
+
+\begin{longtable}{@{}L{0.34\linewidth}L{0.62\linewidth}@{}}
+  \caption{Troubleshooting}\label{tab:troubleshooting}\\
+  \toprule
+  Symptom & Cause and fix \\
+  \midrule
+  \endfirsthead
+  \toprule
+  Symptom & Cause and fix \\
+  \midrule
+  \endhead
+  \mono{required variable STOREIT\_IMAGE is missing} (or \mono{APP\_URL}, \mono{MAIL\_FROM})
+    & \mono{.env} is missing or incomplete. Repeat step 4 in the project folder. \\
+  \mono{port is already allocated} on start
+    & Another program uses port 8080. Set another \mono{WEB\_PORT} and the matching \mono{APP\_URL}. \\
+  Signed out after every page reload
+    & The browser dropped the sign-in cookie: set \mono{COOKIE\_SECURE=false} for \mono{http://localhost}, or
+      open the site over HTTPS; then \mono{up -d}. \\
+  \mono{worker} keeps restarting
+    & Mail settings. \mono{docker compose -f compose.prod.yml logs worker} names the problem; for local use set
+      \mono{MAIL\_TRANSPORT=log}. \\
+  \mono{migrate} or \mono{app} cannot connect to the database (password or certificate errors)
+    & The secret files were regenerated after the database was created. Restore the original files, or start
+      over with \mono{down -v} (deletes all data) and \mono{up -d}. \\
+  \mono{init.sh}: \mono{openssl: not found}
+    & Install OpenSSL, or run the script in Git Bash on Windows. \\
+  The administrator account was not created
+    & It is created only when the database has no accounts. Check that \mono{ADMIN\_PASSWORD} has 12 to 72 bytes
+      and look at \mono{logs app}. \\
+  Seeder says \mono{SEED\_PASSWORD is required}
+    & Set \mono{SEED\_PASSWORD} in \mono{.env} and run the seed command again. \\
+  \bottomrule
+\end{longtable}

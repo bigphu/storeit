@@ -5,3 +5,7 @@
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+*.lol
+*.lot
+*.lof
+_minted*/
