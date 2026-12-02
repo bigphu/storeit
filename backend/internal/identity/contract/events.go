@@ -2,7 +2,7 @@ package contract
 
 import "github.com/google/uuid"
 
-// Event công khai của identity. Module khác (activity) nghe theo các tên này
+// Event công khai của identity. Module khác nghe theo các tên này
 // và đọc payload bằng events.Decode[T]. Payload không bao giờ chứa password
 // hash hay token.
 const (

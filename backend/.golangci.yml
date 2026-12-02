@@ -24,11 +24,7 @@ linters:
           deny:
             - pkg: storeit/internal/identity
               desc: platform không được import module nghiệp vụ
-            - pkg: storeit/internal/directory
-              desc: platform không được import module nghiệp vụ
             - pkg: storeit/internal/inventory
-              desc: platform không được import module nghiệp vụ
-            - pkg: storeit/internal/activity
               desc: platform không được import module nghiệp vụ
 
         # --- Giữa các module: chỉ qua contract ---
@@ -41,22 +37,7 @@ linters:
           allow:
             - storeit/internal/identity
             - storeit/internal/platform
-            - storeit/internal/directory/contract
             - storeit/internal/inventory/contract
-            - storeit/internal/activity/contract
-
-        directory-boundary:
-          list-mode: lax
-          files: ["**/internal/directory/**"]
-          deny:
-            - pkg: storeit/internal/
-              desc: module khác chỉ được dùng qua <module>/contract
-          allow:
-            - storeit/internal/directory
-            - storeit/internal/platform
-            - storeit/internal/identity/contract
-            - storeit/internal/inventory/contract
-            - storeit/internal/activity/contract
 
         inventory-boundary:
           list-mode: lax
@@ -68,21 +49,6 @@ linters:
             - storeit/internal/inventory
             - storeit/internal/platform
             - storeit/internal/identity/contract
-            - storeit/internal/directory/contract
-            - storeit/internal/activity/contract
-
-        activity-boundary:
-          list-mode: lax
-          files: ["**/internal/activity/**"]
-          deny:
-            - pkg: storeit/internal/
-              desc: module khác chỉ được dùng qua <module>/contract
-          allow:
-            - storeit/internal/activity
-            - storeit/internal/platform
-            - storeit/internal/identity/contract
-            - storeit/internal/directory/contract
-            - storeit/internal/inventory/contract
 
         # --- Các tầng trong một module ---
         # domain, contract: chỉ stdlib, uuid và platform/errs
@@ -145,16 +111,10 @@ linters:
             - storeit/internal/identity/domain
             - storeit/internal/identity/contract
             - storeit/internal/identity/job
-            - storeit/internal/directory/domain
-            - storeit/internal/directory/contract
-            - storeit/internal/directory/job
             - storeit/internal/inventory/domain
             - storeit/internal/inventory/contract
             - storeit/internal/inventory/job
             - storeit/internal/inventory/spreadsheet
-            - storeit/internal/activity/domain
-            - storeit/internal/activity/contract
-            - storeit/internal/activity/job
 
         # repository: nơi duy nhất dùng repository/db (sqlc), không biết HTTP.
         # Job đi kèm một thay đổi thì enqueue ở đây, trong cùng WithTx
@@ -176,18 +136,10 @@ linters:
             - storeit/internal/identity/contract
             - storeit/internal/identity/repository
             - storeit/internal/identity/job
-            - storeit/internal/directory/domain
-            - storeit/internal/directory/contract
-            - storeit/internal/directory/repository
-            - storeit/internal/directory/job
             - storeit/internal/inventory/domain
             - storeit/internal/inventory/contract
             - storeit/internal/inventory/repository
             - storeit/internal/inventory/job
-            - storeit/internal/activity/domain
-            - storeit/internal/activity/contract
-            - storeit/internal/activity/repository
-            - storeit/internal/activity/job
 
         # handler: chỉ gọi service, không đụng DB
         handler:
@@ -207,15 +159,9 @@ linters:
             - storeit/internal/identity/handler
             - storeit/internal/identity/service
             - storeit/internal/identity/domain
-            - storeit/internal/directory/handler
-            - storeit/internal/directory/service
-            - storeit/internal/directory/domain
             - storeit/internal/inventory/handler
             - storeit/internal/inventory/service
             - storeit/internal/inventory/domain
-            - storeit/internal/activity/handler
-            - storeit/internal/activity/service
-            - storeit/internal/activity/domain
 
         # worker, subscriber: chỉ gọi service. Worker đọc args từ <module>/job
         entrypoints:
@@ -236,18 +182,10 @@ linters:
             - storeit/internal/identity/domain
             - storeit/internal/identity/contract
             - storeit/internal/identity/job
-            - storeit/internal/directory/service
-            - storeit/internal/directory/domain
-            - storeit/internal/directory/contract
-            - storeit/internal/directory/job
             - storeit/internal/inventory/service
             - storeit/internal/inventory/domain
             - storeit/internal/inventory/contract
             - storeit/internal/inventory/job
-            - storeit/internal/activity/service
-            - storeit/internal/activity/domain
-            - storeit/internal/activity/contract
-            - storeit/internal/activity/job
 
         # spreadsheet: chỉ biết bố cục (domain.ExportLayout) và ô, không biết asset
         spreadsheet:

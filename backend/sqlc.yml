@@ -63,10 +63,9 @@ sql:
         emit_empty_slices: true
         emit_pointers_for_null_types: true
 
-  # Mở comment block của module khi nó có file .sql đầu tiên,
-  # vì sqlc báo lỗi nếu thư mục queries còn trống.
+  # Một block cho mỗi module có file .sql (sqlc báo lỗi nếu thư mục queries trống).
 
-  # M1
+  # identity
   - engine: "postgresql"
     schema: "migrations"
     queries: "internal/identity/repository/queries"
@@ -75,25 +74,7 @@ sql:
         <<: *go_defaults
         out: "internal/identity/repository/db"
 
-  # M2
-  # - engine: "postgresql"
-  #   schema: "migrations"
-  #   queries: "internal/activity/repository/queries"
-  #   gen:
-  #     go:
-  #       <<: *go_defaults
-  #       out: "internal/activity/repository/db"
-
-  # M3
-  # - engine: "postgresql"
-  #   schema: "migrations"
-  #   queries: "internal/directory/repository/queries"
-  #   gen:
-  #     go:
-  #       <<: *go_defaults
-  #       out: "internal/directory/repository/db"
-
-  # M4
+  # inventory
   - engine: "postgresql"
     schema: "migrations"
     queries: "internal/inventory/repository/queries"

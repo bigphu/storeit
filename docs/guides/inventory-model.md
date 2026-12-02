@@ -92,5 +92,5 @@ Assets with no value never match an attribute filter and sort last.
 
 ## Not built yet
 
-Parent and child assets, QR codes that open an asset (`/a/{tag}`), Excel import, and checking `location_id` and
-`holder_member_id` against a directory module.
+Parent and child assets, QR codes that open an asset (`/a/{tag}`), and checking `location_id` and `holder_member_id`
+against a directory of locations and members.
