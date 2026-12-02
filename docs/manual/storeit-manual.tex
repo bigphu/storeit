@@ -1,0 +1,676 @@
+% StoreIt: Installation and User Guide
+% Build: pdflatex storeit-manual.tex (run twice for the table of contents),
+% or latexmk -pdf storeit-manual.tex. Also compiles on Overleaf.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyvrb}
+\usepackage{fvextra}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{amssymb}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------------------------------------------------------------------
+% Version shown throughout the document. Change it here when tagging a release.
+\newcommand{\version}{1.2.1}
+% ---------------------------------------------------------------------------
+
+\definecolor{accent}{HTML}{1F6F5C}
+\definecolor{codebg}{HTML}{F4F5F4}
+\definecolor{notebg}{HTML}{EEF5F2}
+\definecolor{warnbg}{HTML}{FFF4E5}
+
+\hypersetup{colorlinks=true,linkcolor=accent,urlcolor=accent,citecolor=accent}
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries}{\thesubsection}{0.8em}{}
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\renewcommand{\arraystretch}{1.25}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small StoreIt \version}
+\rhead{\small Installation and User Guide}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Shell commands and file contents
+\DefineVerbatimEnvironment{shell}{Verbatim}{%
+  fontsize=\small,frame=single,framesep=6pt,rulecolor=\color{black!20},
+  breaklines=true,breakanywhere=true}
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\menu}[1]{\textsf{\textbf{#1}}}
+\newcommand{\key}[1]{\fbox{\footnotesize\texttt{#1}}}
+
+% Highlighted boxes
+\newcommand{\notebox}[2]{%
+  \par\smallskip\noindent\colorbox{notebg}{\parbox{\dimexpr\linewidth-2\fboxsep}{%
+  \textbf{#1}\quad #2}}\par\smallskip}
+\newcommand{\warnbox}[2]{%
+  \par\smallskip\noindent\colorbox{warnbg}{\parbox{\dimexpr\linewidth-2\fboxsep}{%
+  \textbf{#1}\quad #2}}\par\smallskip}
+
+\begin{document}
+
+% ===========================================================================
+\begin{titlepage}
+  \centering
+  \vspace*{4cm}
+  {\Huge\bfseries\color{accent} StoreIt\par}
+  \vspace{0.6cm}
+  {\Large Asset management for a company's equipment\par}
+  \vspace{1.6cm}
+  {\LARGE Installation Guide\\[0.3em] and User Guide\par}
+  \vspace{1.2cm}
+  {\large Version \version\par}
+  \vfill
+  {\small Go API and worker \textbullet{} Vue single-page app \textbullet{} PostgreSQL \textbullet{} Docker\par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ===========================================================================
+\section{About StoreIt}
+
+StoreIt tracks a company's equipment: what the company owns, who has it, and when it comes back.
+
+\begin{itemize}
+  \item \textbf{Inventory.} Asset types with their own typed fields, statuses, and assets with tags generated
+        per type (\code{LAP-0091}). Search and filter by any field, bulk actions, retire and restore, replacement
+        records, and a full activity history for every asset.
+  \item \textbf{Borrowing.} Employees request an asset type with the specifications they need; the inventory
+        team reserves a matching asset, hands it over and records the return. Status and overdue emails are
+        sent automatically.
+  \item \textbf{Excel import and export.} Create and update assets from a workbook, download plain data exports
+        and formatted reports, and save report layouts.
+  \item \textbf{People.} Invitations, roles and permissions, and sign-in with rotating refresh tokens.
+\end{itemize}
+
+This document has two parts. Part~I (sections \ref{sec:install-overview}--\ref{sec:troubleshooting}) installs the
+production build on a new machine. Part~II (sections \ref{sec:user-start}--\ref{sec:people}) explains how to use
+the application.
+
+% ===========================================================================
+\part*{Part I \quad Installation Guide}
+\addcontentsline{toc}{part}{Part I \quad Installation Guide}
+
+\section{Overview}\label{sec:install-overview}
+
+StoreIt is installed from its \textbf{production build}. Docker builds two images from the source code:
+
+\begin{description}[leftmargin=1.5em,style=nextline]
+  \item[\code{storeit/storeit}] The Go backend: the API server, the background worker, the database migration tool
+        and the demo-data seeder. The binaries are compiled with \code{-trimpath -ldflags="-s -w"} (debug symbols
+        stripped) and run as a non-root user in a minimal \emph{distroless} image with a read-only file system.
+  \item[\code{storeit/storeit-web}] The web front end. Vite builds the Vue app into minified JavaScript and CSS
+        with content-hashed file names; an unprivileged nginx serves those files with gzip and long-term caching,
+        and forwards \code{/api} to the backend, so the browser talks to a single address.
+\end{description}
+
+The stack in \code{compose.prod.yml} runs five services:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+  \toprule
+  Service & Role \\
+  \midrule
+  \code{postgres} & PostgreSQL 18 with TLS. Not reachable from outside Docker. \\
+  \code{migrate}  & Applies database migrations, then exits. \code{app} and \code{worker} start only after it succeeds. \\
+  \code{app}      & The HTTP API. Not published; only \code{web} calls it. \\
+  \code{worker}   & Sends emails and runs scheduled jobs (overdue reminders, session clean-up). \\
+  \code{web}      & nginx with the built front end, published on \code{127.0.0.1:8080} by default. \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+Two ways to install are described:
+\begin{enumerate}
+  \item \textbf{Local evaluation} (section \ref{sec:install-local}): the production build on one computer, opened
+        at \code{http://localhost:8080}, with emails written to the log instead of being sent. This is the
+        recommended way to try StoreIt.
+  \item \textbf{Public server} (section \ref{sec:install-server}): the same build behind HTTPS on a domain, with
+        real email.
+\end{enumerate}
+
+\section{Requirements}\label{sec:requirements}
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+  \toprule
+  Requirement & Details \\
+  \midrule
+  Operating system & Linux, macOS, or Windows 10/11 with WSL 2. \\
+  Docker & Docker Engine 25 or newer with the Compose v2 plugin (\code{docker compose}), or Docker Desktop 4.27
+           or newer. Check with \code{docker version} and \code{docker compose version}. \\
+  Shell and OpenSSL & A POSIX shell and \code{openssl}, used once to generate passwords and certificates.
+           Built into Linux and macOS; on Windows use \textbf{Git Bash} (installed with Git for Windows). \\
+  Hardware & 2 CPU cores, 4 GB RAM, 5 GB free disk space (the first build downloads Go, Node and base images). \\
+  Network & Internet access during the build. Port \code{8080} free on \code{127.0.0.1} (changeable). \\
+  \code{make} (optional) & Shortens a few commands. Every step below also shows the plain \code{docker} command. \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+No Go, Node.js or PostgreSQL installation is needed on the machine: everything is built and run inside Docker.
+
+\section{Local evaluation install}\label{sec:install-local}
+
+All commands run from the project folder (the folder that contains \code{compose.prod.yml}). On Windows, run
+them in Git Bash.
+
+\subsection{Step 1: Unpack the project}
+
+Extract the submitted archive and open a terminal in it:
+
+\begin{shell}
+cd storeit
+ls            # compose.prod.yml, .env.prod.example, backend/, frontend/, deploy/, docs/ ...
+\end{shell}
+
+\subsection{Step 2: Generate secrets and certificates}
+
+\begin{shell}
+sh deploy/scripts/init.sh
+\end{shell}
+
+This creates, only if they do not exist yet: random database passwords in \code{deploy/postgres/secrets/}, the
+token signing key in \code{deploy/app/secrets/jwt\_keys.txt}, an empty mail key file
+\code{deploy/app/secrets/smtp\_password.txt}, and a private certificate authority with a server certificate in
+\code{deploy/postgres/certs/} so that the database connection is encrypted. Running it again changes nothing.
+
+\warnbox{Keep these files.}{The database is initialised with these passwords. If you delete them after the first
+start, the services can no longer connect; see section~\ref{sec:troubleshooting}.}
+
+\subsection{Step 3: Build the images}
+
+\begin{shell}
+docker build --target prod -t storeit/storeit:1.2.1     backend
+docker build --target prod -t storeit/storeit-web:1.2.1 frontend
+\end{shell}
+
+or, with \code{make}: \code{make images TAG=1.2.1}. The first build takes several minutes. The tag (\code{1.2.1})
+is only a label; use the same value in the next step.
+
+\subsection{Step 4: Configure}
+
+Create the configuration file from the example:
+
+\begin{shell}
+cp .env.prod.example .env
+\end{shell}
+
+Open \code{.env} in a text editor and set these values:
+
+\begin{shell}
+STOREIT_IMAGE=storeit/storeit:1.2.1
+STOREIT_WEB_IMAGE=storeit/storeit-web:1.2.1
+WEB_PORT=8080
+
+ADMIN_EMAIL=admin@example.com
+ADMIN_PASSWORD=choose-a-password-of-12-or-more-characters
+
+APP_URL=http://localhost:8080
+COOKIE_SECURE=false
+
+MAIL_FROM=StoreIt <no-reply@example.com>
+MAIL_TRANSPORT=log
+
+SEED_PASSWORD=choose-another-password-for-demo-accounts
+\end{shell}
+
+\begin{longtable}{@{}p{0.28\linewidth}p{0.68\linewidth}@{}}
+  \toprule
+  Setting & Meaning \\
+  \midrule
+  \endhead
+  \code{STOREIT\_IMAGE}, \code{STOREIT\_WEB\_IMAGE} & The images built in step 3. \\
+  \code{WEB\_PORT} & Port of the web front end on \code{127.0.0.1}. Change it if 8080 is taken, and change
+                     \code{APP\_URL} to match. \\
+  \code{ADMIN\_EMAIL}, \code{ADMIN\_PASSWORD} & The first Administrator account, created on the first start
+                     when the database has no accounts. The password must be 12 to 72 bytes. \\
+  \code{APP\_URL} & The address users open. Links in emails (invitations, password resets) point here. \\
+  \code{COOKIE\_SECURE} & \code{false} lets the browser keep the sign-in cookie over plain \code{http://localhost}.
+                     Always \code{true} on a public server with HTTPS. \\
+  \code{MAIL\_FROM} & Sender address. Any valid address is fine for local evaluation. \\
+  \code{MAIL\_TRANSPORT} & \code{log}: emails are not sent but written to the worker log, including the links
+                     they contain (section~\ref{sec:emails-local}). \\
+  \code{SEED\_PASSWORD} & Optional. Password of the demo accounts created in step 6 (12 to 72 bytes). \\
+  \bottomrule
+\end{longtable}
+
+The remaining settings in \code{.env} (database and user names, token issuer, network range) can keep their
+defaults.
+
+\subsection{Step 5: Start}
+
+\begin{shell}
+docker compose -f compose.prod.yml up -d
+\end{shell}
+
+Docker starts PostgreSQL, waits until it is healthy, runs the migrations, then starts the API, the worker and the
+web front end. Check that everything is running:
+
+\begin{shell}
+docker compose -f compose.prod.yml ps
+docker compose -f compose.prod.yml logs migrate
+\end{shell}
+
+\code{ps} lists \code{app}, \code{web}, \code{worker} and \code{postgres} as \emph{running} (\code{migrate} has
+exited), and the migrate log ends with \code{migrations up to date}.
+
+\subsection{Step 6 (optional): Load demo data}
+
+To explore StoreIt with realistic data, run the seeder once, on a fresh database:
+
+\begin{shell}
+docker compose -f compose.prod.yml --profile seed run --rm seed
+\end{shell}
+
+It creates 10 asset types with their attributes, two extra statuses, about 300 assets, three export profiles and
+one account per role. Every demo account signs in with \code{SEED\_PASSWORD}:
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+  \toprule
+  Email & Role \\
+  \midrule
+  \code{manager@storeit.test} & Authorized Manager \\
+  \code{officer@storeit.test} & Inventory Officer \\
+  \code{employee@storeit.test} & Employee \\
+  \code{nguyen.an@storeit.test}, \code{do.linh@storeit.test}, \code{vo.minh@storeit.test} & Employee \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+The seeder does nothing if the database already has asset types of its own, so running it twice is safe.
+
+\subsection{Step 7: Open StoreIt}
+
+Open \url{http://localhost:8080} in a browser and sign in with \code{ADMIN\_EMAIL} and \code{ADMIN\_PASSWORD}
+(or a demo account). Part~II describes the application.
+
+\subsection{Emails during local evaluation}\label{sec:emails-local}
+
+With \code{MAIL\_TRANSPORT=log}, every email (invitation, password reset, borrowing notices) is written to the
+worker log instead of being sent. To find an invitation or reset link:
+
+\begin{shell}
+docker compose -f compose.prod.yml logs worker | grep "email not sent"
+\end{shell}
+
+Each line shows the recipient, the subject and the full text, including the link to open.
+
+\subsection{Everyday commands}
+
+\begin{longtable}{@{}p{0.52\linewidth}p{0.44\linewidth}@{}}
+  \toprule
+  Command (prefix: \code{docker compose -f compose.prod.yml}) & Effect \\
+  \midrule
+  \endhead
+  \code{stop} / \code{start} & Stop or start the services; data is kept. \\
+  \code{up -d} & Apply changes made to \code{.env} or new images. \\
+  \code{logs -f app} (or \code{worker}, \code{web}, \code{postgres}) & Follow a service's log. \\
+  \code{exec postgres psql -U postgres -d storeit} & Open a database shell. \\
+  \code{down} & Remove the containers; data is kept in the \code{storeit-prod\_pgdata} volume. \\
+  \code{down -v} & Remove the containers \emph{and all data}. \\
+  \bottomrule
+\end{longtable}
+
+\section{Public server install}\label{sec:install-server}
+
+A public installation uses the same steps as section~\ref{sec:install-local}, with these differences.
+
+\begin{enumerate}
+  \item \textbf{HTTPS in front.} The \code{web} service listens on \code{127.0.0.1} only. Put a reverse proxy on the
+        host that terminates HTTPS and forwards every request to \code{http://127.0.0.1:8080}, passing the client
+        address in \code{X-Forwarded-For}. \code{deploy/nginx/storeit.bigphu.io.vn.conf} is a working nginx
+        site with Let's Encrypt (certbot); its comments list the installation commands. Caddy works as well.
+  \item \textbf{Settings in \code{.env}:}
+        \begin{itemize}
+          \item \code{APP\_URL=https://your-domain} and \code{COOKIE\_SECURE=true}.
+          \item Real email through Resend: verify the sender's domain at Resend, set \code{MAIL\_FROM} to an
+                address on that domain, put the API key (one line) in \code{deploy/app/secrets/smtp\_password.txt},
+                and set \code{MAIL\_TRANSPORT=smtp} (port 465), or \code{resend} if the provider blocks SMTP ports.
+          \item Remove \code{ADMIN\_EMAIL} and \code{ADMIN\_PASSWORD} after the first successful sign-in, then run
+                \code{up -d} again.
+          \item Do not run the demo seeder on a real installation.
+        \end{itemize}
+  \item \textbf{Protect the secrets.} On Linux: \code{chmod 700 deploy/*/secrets} (the files themselves stay
+        readable, as the containers read them with their own user ids).
+  \item \textbf{Back up the database} regularly and before every upgrade:
+\begin{shell}
+docker compose -f compose.prod.yml exec -T postgres \
+  pg_dump -U "$(cat deploy/postgres/secrets/pg_user.txt)" -Fc storeit > backup-$(date +%F).dump
+\end{shell}
+\end{enumerate}
+
+\subsection{Upgrading}
+
+Replace the source folder with the new version (keep \code{.env} and the \code{deploy/*/secrets} and
+\code{deploy/postgres/certs} folders), take a backup, build the images with the new tag, update
+\code{STOREIT\_IMAGE} and \code{STOREIT\_WEB\_IMAGE} in \code{.env}, and run
+\code{docker compose -f compose.prod.yml up -d}. The \code{migrate} service applies new migrations before the API
+and worker restart.
+
+\section{Troubleshooting}\label{sec:troubleshooting}
+
+\begin{longtable}{@{}p{0.34\linewidth}p{0.62\linewidth}@{}}
+  \toprule
+  Symptom & Cause and fix \\
+  \midrule
+  \endhead
+  \code{required variable STOREIT\_IMAGE is missing} (or \code{APP\_URL}, \code{MAIL\_FROM})
+    & \code{.env} is missing or incomplete. Repeat step 4 in the project folder. \\
+  \code{port is already allocated} on start
+    & Another program uses port 8080. Set another \code{WEB\_PORT} and the matching \code{APP\_URL}. \\
+  Signed out after every page reload
+    & The browser dropped the sign-in cookie: set \code{COOKIE\_SECURE=false} for \code{http://localhost}, or open
+      the site over HTTPS; then \code{up -d}. \\
+  \code{worker} keeps restarting
+    & Mail settings. \code{docker compose -f compose.prod.yml logs worker} names the problem; for local use set
+      \code{MAIL\_TRANSPORT=log}. \\
+  \code{migrate} or \code{app} cannot connect to the database (password or certificate errors)
+    & The secret files were regenerated after the database was created. Restore the original files, or start over
+      with \code{down -v} (deletes all data) and \code{up -d}. \\
+  \code{init.sh}: \code{openssl: not found}
+    & Install OpenSSL, or run the script in Git Bash on Windows. \\
+  The administrator account was not created
+    & It is created only when the database has no accounts. Check \code{ADMIN\_PASSWORD} has 12--72 bytes and look
+      at \code{logs app}. \\
+  Seeder says \code{SEED\_PASSWORD is required}
+    & Set \code{SEED\_PASSWORD} in \code{.env} and run the seed command again. \\
+  \bottomrule
+\end{longtable}
+
+% ===========================================================================
+\newpage
+\part*{Part II \quad User Guide}
+\addcontentsline{toc}{part}{Part II \quad User Guide}
+
+\section{Getting started}\label{sec:user-start}
+
+\subsection{Signing in}
+
+Open the StoreIt address and sign in with your email and password. New users receive an \textbf{invitation email};
+its link opens a page where they choose a password (the link is valid for 72 hours). If you forget your password,
+use \menu{Forgot password?} on the sign-in page; the reset link in the email is valid for one hour.
+
+\subsection{Roles}
+
+What you see depends on your roles. An installation starts with four:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+  \toprule
+  Role & Can \\
+  \midrule
+  Administrator & Everything, including accounts and roles. \\
+  Authorized Manager & View accounts and roles; manage asset types, statuses and shared export profiles; export;
+                       request assets. \\
+  Inventory Officer & Create, edit, retire and import assets; handle borrowing requests and loans; export; request
+                      assets. \\
+  Employee & View assets, export, request assets and follow their own requests and loans. \\
+  \bottomrule
+\end{tabularx}
+\end{center}
+
+Administrators can create further roles from any combination of permissions (section~\ref{sec:people}).
+
+\subsection{The screen}
+
+\begin{itemize}
+  \item \textbf{Sidebar} (left), grouped by area: \menu{Inventory} (all assets and each asset type),
+        \menu{Borrowing} (your requests and loans; the team's request queue and loans), \menu{Setup} (types,
+        statuses, export profiles) and \menu{People} (accounts and roles). Items you have no permission for are
+        hidden.
+  \item \textbf{Tabs.} Pages open as tabs at the top, like a browser, so you can keep several assets open. Hold
+        \key{Ctrl} (\key{Cmd} on macOS) while clicking to open a page in a new tab.
+  \item \textbf{Undo.} Most changes show a notice with an \menu{Undo} button; \key{Ctrl}+\key{Z} undoes the
+        latest one while the notice is visible.
+  \item \textbf{Settings.} Your name, password and display preferences are under your account menu \menu{Settings}.
+\end{itemize}
+
+\subsection{Keyboard shortcuts}
+
+Press \key{?} anywhere to see the shortcuts. The most useful are:
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+  \toprule
+  Key & Action \\
+  \midrule
+  \key{/} & Focus the search box \\
+  \key{N} & New item on the current page (asset, request, type, account) \\
+  \key{F} & Open the filter panel on the asset list \\
+  \key{J} / \key{K} & Previous / next page of a list, or previous / next asset on an asset page \\
+  \key{E} & Edit the open asset \\
+  \key{X} & Download a data export of the current asset list \\
+  \key{R} & Open the export report dialog \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+\section{Assets}\label{sec:assets}
+
+\subsection{Finding assets}
+
+\menu{Inventory \textrightarrow{} All assets} lists every asset; the entries under it list one asset type each.
+On the list you can:
+
+\begin{itemize}
+  \item search by tag or name;
+  \item filter by status, status kind and built-in fields (purchase date, dates created or updated, description);
+  \item on a type's list, filter and sort by the type's own fields, for example \emph{RAM at least 16 GB};
+  \item tick \menu{Include retired} to show retired assets, or \menu{Borrowable now} to show only assets that can
+        be lent right now.
+\end{itemize}
+
+Filters appear as chips above the list; remove a chip to drop that filter. The page address keeps the filters, so
+a filtered list can be bookmarked or shared.
+
+\subsection{Creating and editing}
+
+Click \menu{New asset} (or press \key{N}), choose the type, and fill in the name and the type's fields. The tag is
+generated from the type's prefix and the next number, such as \code{LAP-0092}; it never changes afterwards.
+Required fields are marked, and every problem is shown next to its field.
+
+To change an asset, open it and click \menu{Edit} (\key{E}). For a quick change from a list, use \menu{Quick edit}
+(the sliders icon on a row), which opens a side panel; arrow keys move between rows. If someone else changed the
+asset in the meantime, StoreIt tells you instead of overwriting their change.
+
+\subsection{The asset page}
+
+An asset page shows the key facts at the top and its sections as tabs: \menu{Overview} (all fields),
+\menu{Activity} (everything that happened to the asset, newest first: creation, each field change with old and
+new values, status changes, retirement, replacement and borrowing, each with who did it), and \menu{Loans}.
+
+\subsection{Retire, restore and replace}
+
+\begin{itemize}
+  \item \menu{Retire} takes an asset out of use with a reason. Retired assets are hidden from lists by default and
+        cannot be edited. \menu{Restore} brings one back.
+  \item \menu{Replace\ldots} records that a new asset replaces this one (for example a broken laptop swapped for a
+        new one): pick the replacement, the date and a reason. The old asset is retired and both pages link to
+        each other. \menu{Undo replacement} reverses it.
+\end{itemize}
+
+Assets that are reserved or on loan cannot be retired, replaced or moved to another type or status until they are
+returned.
+
+\subsection{Bulk actions}
+
+Tick several rows in a list to retire them, change their status, export them, or build a report from them. Each
+asset is handled on its own: if some cannot be changed, the others still are, and StoreIt lists the ones that
+failed and why.
+
+\section{Asset types and statuses}\label{sec:types}
+
+These pages are in \menu{Setup}. Changing them needs the type or status management permission.
+
+\subsection{Asset types}
+
+\menu{Setup \textrightarrow{} Types} lists the types, as cards or as a table. \menu{New type} asks for a \textbf{code} (capital letters,
+digits, \code{\_} or \code{-}; it cannot be changed later) and a name. In the type's \menu{Type settings}:
+
+\begin{itemize}
+  \item \textbf{Attributes} are the type's own fields. Each has a label, a data type (text, number, date, yes/no or
+        a choice from a list), whether it is required, and for numbers an optional unit such as GB. Drag to
+        reorder. Removing an attribute hides it and keeps the values, so it can be restored.
+  \item \textbf{Tag prefix} (for example \code{LAP}) starts the tags of new assets of this type.
+  \item \textbf{Can be borrowed} lets employees request assets of this type.
+  \item A type can be archived; existing assets keep it.
+\end{itemize}
+
+\subsection{Statuses}
+
+Every status belongs to a \textbf{kind}: available, in use, unavailable or retired. Each kind has one default
+status. StoreIt starts with Available, In use, Under repair and Retired; add your own (for example \emph{Lost})
+under \menu{Setup \textrightarrow{} Statuses} and drag them into the order you want. \textbf{Reserved} and
+\textbf{On loan} are set by borrowing only and cannot be chosen by hand.
+
+\section{Borrowing}\label{sec:borrowing}
+
+Only assets whose type \emph{can be borrowed} take part.
+
+\subsection{For employees}
+
+\begin{enumerate}
+  \item \textbf{Request.} \menu{Borrowing \textrightarrow{} My requests \textrightarrow{} New request} (\key{N}):
+        choose the asset type, optionally add specifications (\menu{Add spec}, for example RAM of at least 16 GB),
+        the day you need it, a return date and a note. From an asset's page, \menu{Borrow this\ldots} requests that
+        specific asset. Requests are numbered \code{REQ-0001}, \code{REQ-0002}, \ldots
+  \item \textbf{Wait for approval.} The request shows as \emph{Waiting}. When it is approved you receive an email
+        that the asset is \emph{Ready for pickup}; a rejection email gives the reason.
+  \item \textbf{Collect and return.} The inventory team hands the asset over and later records its return.
+        \menu{Borrowing \textrightarrow{} My loans} shows what you have and when it is due.
+\end{enumerate}
+
+You can cancel your own request while it is waiting or approved (\menu{Cancel request}).
+
+\subsection{For the inventory team}
+
+\begin{enumerate}
+  \item \menu{Borrowing \textrightarrow{} Requests} lists incoming requests. Open one and click
+        \menu{Approve\ldots}: matching free assets are listed first. The chosen asset becomes \textbf{Reserved}.
+        \menu{Reject\ldots} asks for a reason, which is emailed to the requester.
+  \item When the person collects the asset, click \menu{Hand over}. The reservation becomes a loan and the asset is
+        \textbf{On loan}.
+  \item When it comes back, click \menu{Record return\ldots}: the return date, the condition (\emph{Fine --- back to
+        Available}, or another status such as In repair) and a note.
+\end{enumerate}
+
+To lend without a request, open the asset and click \menu{Lend\ldots}.
+
+\menu{Borrowing \textrightarrow{} Loans} lists all loans. Filter by status (\emph{Out now}, \emph{Overdue},
+\emph{Returned}, \emph{Returned late}, \emph{All}), by asset type and by period, and search by asset or borrower.
+A loan is overdue from the day after its return date; a loan without a return date shows \emph{No due date} and
+is never overdue.
+
+\subsection{Emails}
+
+StoreIt emails the requester when a request is approved, rejected, or cancelled by the team, and sends reminders
+about overdue loans and a note when a loan is returned. Emails are skipped when they no longer apply, for example
+when the loan was already returned.
+
+\section{Excel export}\label{sec:export}
+
+The \menu{Export} button on an asset list exports exactly the assets the list shows (with its filters, without
+paging).
+
+\begin{itemize}
+  \item \textbf{Data export (.xlsx)} (\key{X}): one sheet per asset type with every field as a column. This file
+        can be edited and imported back (section~\ref{sec:import}).
+  \item \textbf{Export report\ldots} (\key{R}): a formatted report. Choose the columns and their order, one sheet or
+        one sheet per type, a title row, a summary sheet, header style, frozen header, filter buttons, stripes, date
+        and yes/no formats. A preview shows the result before you download it.
+  \item \textbf{Profiles.} Save a report layout as a profile to reuse it. Your three most recently changed profiles
+        appear in the Export menu for a one-click download. Profiles can be shared with everyone;
+        \menu{Setup \textrightarrow{} Exports} lists them.
+\end{itemize}
+
+To export only some assets, select them in the list and use \menu{Export selected} or \menu{Report from
+selected\ldots}.
+
+\section{Excel import}\label{sec:import}
+
+Importing creates new assets and updates existing ones from an Excel workbook. It needs the asset management
+permission. Open \menu{Inventory \textrightarrow{} All assets} and click \menu{Import}.
+
+\subsection{Preparing the workbook}
+
+Use the same layout as the data export: either \menu{Download template} on the import page (one sheet per asset
+type, with drop-down lists) or a data export of the assets you want to change.
+
+\begin{itemize}
+  \item One sheet per asset type, named by the type's code (for example \code{LAPTOP}).
+  \item Columns: \code{tag} and \code{name} (required), \code{description}, \code{status}, \code{purchase\_date},
+        and \code{attr:<key>} for each of the type's fields. A column you leave out is not changed.
+  \item Leave \code{tag} empty to create a new asset; a tag is generated. A tag that already exists updates that
+        asset.
+  \item Up to 5 MB and 5000 rows per file.
+\end{itemize}
+
+\subsection{Importing}
+
+\begin{enumerate}
+  \item \textbf{Upload.} Drop the \code{.xlsx} file on the page or click \menu{Choose file}. Nothing is saved yet.
+  \item \textbf{Review.} Every row shows what will happen: \emph{Will create}, \emph{Will update} (with the
+        changes, for example \emph{RAM 8 \textrightarrow{} 16 GB}), \emph{No change}, or \emph{Failed} with the
+        reason and the Excel row number. Filter by result; \menu{Problems (.csv)} downloads the failed rows so you
+        can fix them.
+  \item \textbf{Import.} Click \menu{Import N rows}. Rows are saved one by one; failed rows are left out and listed
+        in the summary.
+\end{enumerate}
+
+\subsection{Rules}
+
+\begin{itemize}
+  \item A blank cell keeps the current value; an import never clears a field.
+  \item An import never changes an asset's tag, its type or its retired state, and cannot change the status of an
+        asset that is reserved or on loan.
+  \item These rows fail: a tag that belongs to another type, a retired asset (restore it first), and every row of a
+        tag that appears twice in the file.
+  \item A file that creates assets can be imported only once, so uploading it again cannot create duplicates. A file
+        that only updates assets can be imported again.
+  \item A workbook with unknown sheets or columns, too many rows or the wrong format is rejected as a whole.
+\end{itemize}
+
+Every imported change appears in the asset's Activity tab like a change made in the form.
+
+\section{People}\label{sec:people}
+
+The \menu{People} pages need the account or role permissions.
+
+\subsection{Accounts}
+
+\menu{People \textrightarrow{} Accounts} lists everyone with their status (\emph{Invited}, \emph{Active},
+\emph{Disabled}) and last sign-in.
+
+\begin{itemize}
+  \item \menu{Invite account} (\key{N}): enter the email, name and roles. StoreIt emails an invitation;
+        \menu{Resend invitation} sends a new one.
+  \item \menu{Send reset link} emails a password reset link to the person.
+  \item \menu{Disable} blocks the account and signs it out everywhere; \menu{Enable} restores it.
+  \item \menu{Sign out everywhere} ends all of a person's sessions without disabling the account.
+\end{itemize}
+
+\subsection{Roles}
+
+\menu{People \textrightarrow{} Roles} lists the roles. Create a role, give it a name and tick its permissions; assign
+it to accounts from the account page. You can only grant permissions you hold yourself. Changes reach users within
+15 minutes, when their session is next refreshed.
+
+\end{document}
