@@ -1,7 +1,4 @@
----
-title: Roles and permissions
-description: The four seeded roles and the permission codes they hold.
----
+# Roles and permissions
 
 Permissions are codes of the form `module.thing.action`. A role is a set of permissions, an account holds roles,
 and the access token carries the union. Services check them with `auth.Require`.
@@ -44,4 +41,4 @@ Holders of `identity.role.manage` can create, edit, delete and restore roles.
 | `identity.role.read` | `GET /roles`, `GET /roles/{id}`, `GET /permissions` |
 | `identity.role.manage` | create, update, delete and restore roles; set a role's permissions |
 
-For the inventory endpoints see [Inventory model](/guides/inventory-model/) and [Exporting assets](/guides/exporting-assets/).
+For the inventory endpoints see [Inventory model](inventory-model.md) and [Exporting assets](exporting-assets.md).

@@ -1,7 +1,4 @@
----
-title: Exporting assets
-description: Excel data exports, formatted reports and saved export profiles.
----
+# Exporting assets
 
 Export is synchronous: the server builds the `.xlsx` in memory and returns it in the response. Nothing is stored.
 

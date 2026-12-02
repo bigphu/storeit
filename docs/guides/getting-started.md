@@ -1,6 +1,4 @@
----
-title: Getting started
----
+# Getting started
 
 Asset management app. Monorepo: the root owns the Docker stack, each app has its own
 folder and Dockerfile.
@@ -74,4 +72,4 @@ make images TAG=v1.1.1                                # storeit/storeit:v1.1.1 a
 docker compose -f compose.prod.yml up -d              # migrate runs before app and worker
 ```
 
-Every later release follows [Shipping features and migrations](/guides/deploying/).
+Every later release follows [Shipping features and migrations](deploying.md).

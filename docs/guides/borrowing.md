@@ -1,7 +1,4 @@
----
-title: Borrowing
-description: Requests, reservations, loans, returns, loan history and the emails borrowing sends.
----
+# Borrowing
 
 Employees borrow assets for a while and bring them back. Only assets whose **type can be borrowed** take part:
 turn on "Can be borrowed" in the type's settings (this needs the borrowing permission, so the inventory team can

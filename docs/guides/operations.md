@@ -1,7 +1,4 @@
----
-title: Configuration and operations
-description: Environment, make targets, checks and production deployment.
----
+# Configuration and operations
 
 ## Environment files
 
@@ -44,7 +41,7 @@ Never edit `*.gen.go`, `events/db` or the generated `frontend/src/lib/api/*.d.ts
 ## Production
 
 The live site is https://storeit.bigphu.io.vn. Releases follow
-[Shipping features and migrations](/guides/deploying/).
+[Shipping features and migrations](deploying.md).
 
 First setup of a server:
 

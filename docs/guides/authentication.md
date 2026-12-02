@@ -1,7 +1,4 @@
----
-title: Sign-in and sessions
-description: Access and refresh tokens, rotation, invitations and password reset.
----
+# Sign-in and sessions
 
 ## Tokens
 

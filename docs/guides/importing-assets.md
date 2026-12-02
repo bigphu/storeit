@@ -1,7 +1,4 @@
----
-title: Importing assets
-description: Create and update assets from an Excel workbook, with a preview before anything is saved.
----
+# Importing assets
 
 Import reads the same layout as the Excel data export, so a workbook can be exported, edited and imported back. You
 need the `inventory.asset.manage` permission. Open **Assets → Import**.
